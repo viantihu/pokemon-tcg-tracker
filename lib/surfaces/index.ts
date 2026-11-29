@@ -12,3 +12,4 @@ export * from "./wishlist";
 export * from "./recompute";
 export * from "./collections";
 export * from "./capacity";
+export * from "./binder-browse";
