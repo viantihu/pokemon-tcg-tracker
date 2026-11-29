@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { deploymentLabel, rootTitle } from "@/lib/deployment";
+import { feedbackRepo } from "@/lib/feedback";
 import { DeploymentBanner } from "./_components/DeploymentBanner";
+import { FeedbackWidget } from "./_components/FeedbackWidget";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,6 +18,9 @@ const geistMono = Geist_Mono({
 
 // Which deployment this is (UIL-129): a banner and a tab-title prefix everywhere but Production.
 const deployment = deploymentLabel(process.env.VERCEL_ENV);
+
+// Where in-app feedback goes (UIL-110): that environment's own private feedback repository, or off.
+const feedback = feedbackRepo(process.env.NEXT_PUBLIC_FEEDBACK_REPO);
 
 export const metadata: Metadata = {
   title: rootTitle(deployment, "Binder Ops · Pokémon TCG Binder"),
@@ -47,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <DeploymentBanner label={deployment} />
         {children}
+        <FeedbackWidget repo={feedback} />
       </body>
     </html>
   );

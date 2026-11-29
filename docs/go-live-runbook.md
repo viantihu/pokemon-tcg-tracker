@@ -321,15 +321,19 @@ At go-live, in this order:
 
 ## A10. In-app feedback widget (UIL-110)
 
-Backlog, not a cutover gate. The product choice is `bugdrophq/bugdrop`, built by the
-feedback session. When she adds it:
+Backlog, not a cutover gate. The product choice is `bugdrophq/bugdrop`. **The code is in**
+(`lib/feedback.ts`, `app/_components/FeedbackWidget.tsx`): the widget appears only where
+`NEXT_PUBLIC_FEEDBACK_REPO` is set to an `owner/name`, and refuses this repository. With the variable
+unset nothing changes, so it can ship before the steps below. When she turns it on:
 
 - [ ] **A private feedback repository per environment** (Testing, Production). Never this
       repository: screenshots can show her collection, and this repo may stay public (A9).
 - [ ] Karvi installs the widget's **GitHub App** on each feedback repository, and only there.
-- [ ] Its `NEXT_PUBLIC_*` settings are set on **each** Vercel environment, pointing at that
-      environment's feedback repository, so a Testing report never lands in Production's.
-- [ ] If a Content-Security-Policy is added later, the widget's origin goes in `script-src`.
+- [ ] `NEXT_PUBLIC_FEEDBACK_REPO` is set on **each** Vercel environment, pointing at that
+      environment's feedback repository, so a Testing report never lands in Production's. It is
+      read at build time: redeploy after setting it.
+- [ ] If a Content-Security-Policy is added later, the widget's origin goes in `script-src` (`https://bugdrop.neonwatty.workers.dev`).
+- [ ] Exclude the `bugdrop-screenshots` branch BugDrop creates in each feedback repository from any CI there.
 - [ ] When the app gains more than one user, the widget follows multi-user auth: a report
       says who filed it, and nobody sees another user's reports.
 
