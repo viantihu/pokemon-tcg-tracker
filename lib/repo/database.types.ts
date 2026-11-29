@@ -202,6 +202,8 @@ export type Database = {
           is_active: boolean;
           notes: string | null;
           created_at: string;
+          /** 0043: the binder browser's sort inside each band (alpha | dex | set | new). */
+          browse_sort: string;
         };
         Insert: {
           id?: string;
@@ -214,6 +216,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           created_at?: string;
+          browse_sort?: string;
         };
         Update: {
           id?: string;
@@ -226,6 +229,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           created_at?: string;
+          browse_sort?: string;
         };
         Relationships: [];
       };
