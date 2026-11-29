@@ -206,6 +206,56 @@ describe("where did it leave from", () => {
     expect((await copies()).map((x) => x.id)).toEqual([c.id]);
   });
 
+  it("does not refuse Apply after she marks a variant change 'Not the same card' (the copy is the one shown)", async () => {
+    const [binder, bulk] = await binderAndBulk();
+    // One Normal became a Reverse Holo in Dex: a variant change, nothing asked.
+    const run = await runSyncPipeline(
+      client(),
+      bytes(row(PIKACHU, "062", "Pikachu", 1), row(PIKACHU, "062", "Pikachu", 1, "Reverse Holo")),
+    );
+    const [vc] = run.preview.sections.variantChanges;
+    expect(vc).toBeDefined();
+    const o: SyncOverrides = { rejectedMigrations: [vc.migrationKey] };
+    expect(unansweredCount(run.preview, o)).toBe(0);
+
+    // The screen lets her press Apply, so the server must not refuse with a question she was never shown.
+    await executeApply(client(), run.bundle, OWNER, overridesToSend(run.preview, o));
+    const left = (await copies()).map((c) => c.id);
+    expect(left).toHaveLength(2);
+    // The copy the variant row showed is the one that left; the other Normal stays where it was.
+    expect(left).toContain(vc.copyId === binder ? bulk : binder);
+    expect(left).not.toContain(vc.copyId);
+  });
+
+  it("applies her answer when the same card also has a variant change she marked 'Not the same card'", async () => {
+    await importFile(row(PIKACHU, "062", "Pikachu", 3));
+    const [a, b, c] = await copies();
+    await shelve(a.id);
+    await shelve(b.id);
+    await q(`update copy set binder_half = 'back' where id = $1`, [b.id]);
+    await toBulk(c.id);
+
+    const run = await runSyncPipeline(
+      client(),
+      bytes(row(PIKACHU, "062", "Pikachu", 1), row(PIKACHU, "062", "Pikachu", 1, "Reverse Holo")),
+    );
+    const [vc] = run.preview.sections.variantChanges;
+    const removals = run.preview.sections.removals;
+    expect(vc).toBeDefined();
+    expect(removals).toHaveLength(1);
+    let o: SyncOverrides = { rejectedMigrations: [vc.migrationKey] };
+    expect(unansweredCount(run.preview, o)).toBe(1);
+    const pick = whereOptions(run.preview, o, KEY, 0)[0].copyId;
+    o = pickWhere(run.preview, o, KEY, 0, pick);
+    expect(unansweredCount(run.preview, o)).toBe(0);
+
+    await executeApply(client(), run.bundle, OWNER, overridesToSend(run.preview, o));
+    const left = (await copies()).map((x) => x.id);
+    expect(left).not.toContain(pick);
+    expect(left).not.toContain(vc.copyId);
+    expect(left).toHaveLength(2); // one Normal stays, one new Reverse Holo
+  });
+
   it("refuses an answer that names the same copy twice", async () => {
     await importFile(row(PIKACHU, "062", "Pikachu", 3));
     const [a, b, c] = await copies();

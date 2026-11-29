@@ -144,6 +144,14 @@ export function applyOverrides(
   }
 
   let retires: RetireOp[] = [...plan.retires];
+  /**
+   * A rejected migration retires the ONE copy its variant row showed, so it is never part of the which-copy-left
+   * question: that question is about the preview's own removals (`plan.retires`), and nothing else. Folding the
+   * rejected copy into it changed the count and the candidates after she had answered, and Apply was refused with
+   * a question the screen never showed (2026-11-28).
+   */
+  const rejectedRetires: RetireOp[] = [];
+  const baseMigratingIds = new Set(plan.variantUpdates.map((v) => v.copyId));
   let variantUpdates: VariantUpdateOp[] = [...plan.variantUpdates];
   const creates: CreateOp[] = [...plan.creates];
 
@@ -161,7 +169,7 @@ export function applyOverrides(
       const { consequence, needsReview } = from
         ? consequenceOf(from)
         : { consequence: "unplaced-removed" as RemovalConsequence, needsReview: false };
-      retires.push({
+      rejectedRetires.push({
         kind: "retire",
         copyId: vu.copyId,
         catalogCardId: vu.catalogCardId,
@@ -189,7 +197,8 @@ export function applyOverrides(
       list.push(r);
       byKey.set(key, list);
     }
-    const migratingIds = new Set(variantUpdates.map((v) => v.copyId));
+    // Every copy the PREVIEW showed migrating, rejected or not: a rejected one leaves as itself (below).
+    const migratingIds = baseMigratingIds;
     const swapped: RetireOp[] = [];
     for (const [key, ops] of byKey) {
       const choice = retireChoice[key];
@@ -223,6 +232,7 @@ export function applyOverrides(
     }
     retires = swapped;
   }
+  retires = [...retires, ...rejectedRetires];
 
   return {
     ...plan,

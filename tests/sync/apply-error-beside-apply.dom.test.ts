@@ -95,8 +95,8 @@ describe("UIL-139 · a refused Apply reports beside Apply", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(REFUSED);
     expect(screen.getAllByRole("alert")).toHaveLength(1); // PRE-FIX: a second copy sat at the top of the page
-    // It lives in the preview's own panel, and the button row follows it.
-    const preview = alert.parentElement as HTMLElement;
+    // It lives in the preview's own panel (in its Apply bar, which sticks to the bottom), and the button row follows it.
+    const preview = alert.parentElement?.parentElement as HTMLElement;
     expect(preview.textContent).toContain("PREVIEW");
     expect(alert.nextElementSibling?.contains(screen.getByRole("button", { name: "Apply" }))).toBe(
       true,
@@ -123,7 +123,7 @@ describe("UIL-139 · a refused Apply reports beside Apply", () => {
     await user.click(await apply());
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/Reload the page to see whether your import was saved/);
-    expect(alert.parentElement?.textContent).toContain("PREVIEW");
+    expect(alert.parentElement?.parentElement?.textContent).toContain("PREVIEW");
   });
 
   it("a second Apply clears the old message while it works, and a success leaves no alert", async () => {
