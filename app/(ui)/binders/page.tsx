@@ -1,12 +1,12 @@
 /**
- * Binders & Capacity route (dev-spec §5 M8; system-design §7E). Thin host: the screen is
- * client-driven via a server action reading the `binder_section` view.
+ * Binders route (dev-spec §5 M8; system-design §7E). Thin host: one tab per binder, opening on the binder browser,
+ * plus the capacity overview. Client-driven via server actions, so nothing reads the database at build time.
  */
 
-import { CapacityScreen } from "./CapacityScreen";
+import { BindersScreen } from "./BindersScreen";
 
 export const metadata = { title: "Binders · Binder Ops" };
 
 export default function BindersPage() {
-  return <CapacityScreen />;
+  return <BindersScreen />;
 }
