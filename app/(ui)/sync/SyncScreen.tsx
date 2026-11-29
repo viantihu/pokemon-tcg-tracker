@@ -291,117 +291,130 @@ export function SyncScreen({ initialState }: { initialState: SyncState }) {
         />
       ) : null}
 
-      {/* A count that does not add up is a problem to act on, so it comes before the routine panels. */}
-      {state.countCheck.status === "mismatch" ? <CountCheckPanel check={state.countCheck} /> : null}
+      {/*
+        While a preview waits for Apply, the page is ONLY that preview (2026-11-28): the panels below describe the
+        collection as it was before this import, so beside it they contradicted it ("57 waiting" over "Every card
+        is matched") and buried Apply under screens of text. They come back the moment she applies or cancels.
+      */}
+      {preview ? null : (
+        <>
+          {/* A count that does not add up is a problem to act on, so it comes before the routine panels. */}
+          {state.countCheck.status === "mismatch" ? (
+            <CountCheckPanel check={state.countCheck} />
+          ) : null}
 
-      <StandInSwapPanel
-        swapped={swapped}
-        unsure={state.standIns.unsure}
-        kept={state.standIns.kept}
-        busy={busy}
-        search={searchCatalog}
-        onSwap={(standInId, realId) =>
-          run("Swapped your stand-in for the real card.", () =>
-            swapStandInAction(standInId, realId),
-          )
-        }
-        onFix={(standInId, fix) =>
-          run("Stand-in fixed and checked against the catalog again.", () =>
-            fixStandInAction(standInId, fix),
-          )
-        }
-        onKeep={(standInId, candidateIds) =>
-          run("Kept as a stand-in. You will be asked again only if a new match appears.", () =>
-            keepStandInAction(standInId, candidateIds),
-          )
-        }
-        onReviewAgain={(standInId) => run(null, () => reviewStandInAgainAction(standInId))}
-        onDismissSwapped={() => setSwapped([])}
-      />
-
-      {withheld ? (
-        <WithheldNotice
-          notice={withheld}
-          busy={busy}
-          onKeep={() => setWithheld(null)}
-          onAddBack={() =>
-            run(null, async () => {
-              const r = await restoreWithheldAction(withheld.entryId);
-              if (r.ok) {
-                setWithheld(null);
-                setToast(
-                  r.alreadyRestored
-                    ? "Already added back."
-                    : r.restored > 0
-                      ? `Added back ${r.restored} ${withheld.name}. Ready to place.`
-                      : "Nothing to add back: the removal no longer applies.",
-                );
-              }
-              return r;
-            })
-          }
-        />
-      ) : null}
-
-      <QueuePanel
-        state={state}
-        busy={busy}
-        onRetry={() =>
-          run(null, async () => {
-            const r = await retryUnresolvedNow();
-            if (r.ok)
-              setToast(
-                r.applied
-                  ? `${r.promoted} card(s) matched — ready to place.`
-                  : "Still waiting — none of these are in the catalog yet.",
-              );
-            return r;
-          })
-        }
-        onMatch={setMatching}
-        onDismiss={(id) => run("Dismissed.", () => dismissEntryAction(id))}
-        onUndismiss={(id) => run("Back in the list.", () => undismissEntryAction(id))}
-      />
-
-      {/* Routine status and rarely-needed tools: quiet, at the bottom, folded until asked for. */}
-      {state.countCheck.status !== "mismatch" ? <CountCheckPanel check={state.countCheck} /> : null}
-
-      <RemovedCardsPanel
-        removed={state.removed}
-        busy={busy}
-        onAddBack={(card) =>
-          run(null, async () => {
-            const r = await restoreRemovedAction(card.catalogCardId, card.dexVariantRaw);
-            if (r.ok) {
-              setToast(
-                r.alreadyRestored
-                  ? "Already added back."
-                  : r.restored > 0
-                    ? `Added back ${r.restored} ${card.name}. Ready to place.`
-                    : "Nothing to add back: your Dex file no longer lists it.",
-              );
+          <StandInSwapPanel
+            swapped={swapped}
+            unsure={state.standIns.unsure}
+            kept={state.standIns.kept}
+            busy={busy}
+            search={searchCatalog}
+            onSwap={(standInId, realId) =>
+              run("Swapped your stand-in for the real card.", () =>
+                swapStandInAction(standInId, realId),
+              )
             }
-            return r;
-          })
-        }
-      />
+            onFix={(standInId, fix) =>
+              run("Stand-in fixed and checked against the catalog again.", () =>
+                fixStandInAction(standInId, fix),
+              )
+            }
+            onKeep={(standInId, candidateIds) =>
+              run("Kept as a stand-in. You will be asked again only if a new match appears.", () =>
+                keepStandInAction(standInId, candidateIds),
+              )
+            }
+            onReviewAgain={(standInId) => run(null, () => reviewStandInAgainAction(standInId))}
+            onDismissSwapped={() => setSwapped([])}
+          />
 
-      <AliasPanel
-        aliases={state.aliases}
-        busy={busy}
-        onForget={(a) =>
-          run(null, async () => {
-            const r = await forgetSetAliasAction(a.locale, a.dexCode);
-            if (r.ok)
-              setToast(
-                r.reparked > 0
-                  ? `Forgot ${a.dexCode} → ${a.tcgdexSetId}. ${r.reparked} card(s) back to waiting on catalog.`
-                  : `Forgot ${a.dexCode} → ${a.tcgdexSetId}. No waiting cards were affected.`,
-              );
-            return r;
-          })
-        }
-      />
+          {withheld ? (
+            <WithheldNotice
+              notice={withheld}
+              busy={busy}
+              onKeep={() => setWithheld(null)}
+              onAddBack={() =>
+                run(null, async () => {
+                  const r = await restoreWithheldAction(withheld.entryId);
+                  if (r.ok) {
+                    setWithheld(null);
+                    setToast(
+                      r.alreadyRestored
+                        ? "Already added back."
+                        : r.restored > 0
+                          ? `Added back ${r.restored} ${withheld.name}. Ready to place.`
+                          : "Nothing to add back: the removal no longer applies.",
+                    );
+                  }
+                  return r;
+                })
+              }
+            />
+          ) : null}
+
+          <QueuePanel
+            state={state}
+            busy={busy}
+            onRetry={() =>
+              run(null, async () => {
+                const r = await retryUnresolvedNow();
+                if (r.ok)
+                  setToast(
+                    r.applied
+                      ? `${r.promoted} card(s) matched — ready to place.`
+                      : "Still waiting — none of these are in the catalog yet.",
+                  );
+                return r;
+              })
+            }
+            onMatch={setMatching}
+            onDismiss={(id) => run("Dismissed.", () => dismissEntryAction(id))}
+            onUndismiss={(id) => run("Back in the list.", () => undismissEntryAction(id))}
+          />
+
+          {/* Routine status and rarely-needed tools: quiet, at the bottom, folded until asked for. */}
+          {state.countCheck.status !== "mismatch" ? (
+            <CountCheckPanel check={state.countCheck} />
+          ) : null}
+
+          <RemovedCardsPanel
+            removed={state.removed}
+            busy={busy}
+            onAddBack={(card) =>
+              run(null, async () => {
+                const r = await restoreRemovedAction(card.catalogCardId, card.dexVariantRaw);
+                if (r.ok) {
+                  setToast(
+                    r.alreadyRestored
+                      ? "Already added back."
+                      : r.restored > 0
+                        ? `Added back ${r.restored} ${card.name}. Ready to place.`
+                        : "Nothing to add back: your Dex file no longer lists it.",
+                  );
+                }
+                return r;
+              })
+            }
+          />
+
+          <AliasPanel
+            aliases={state.aliases}
+            busy={busy}
+            onForget={(a) =>
+              run(null, async () => {
+                const r = await forgetSetAliasAction(a.locale, a.dexCode);
+                if (r.ok)
+                  setToast(
+                    r.reparked > 0
+                      ? `Forgot ${a.dexCode} → ${a.tcgdexSetId}. ${r.reparked} card(s) back to waiting on catalog.`
+                      : `Forgot ${a.dexCode} → ${a.tcgdexSetId}. No waiting cards were affected.`,
+                  );
+                return r;
+              })
+            }
+          />
+        </>
+      )}
 
       {matching ? (
         <MatchOverlay
@@ -723,6 +736,11 @@ export function PreviewPanel({
           {preview.summary.summaryLine}
         </strong>
       </div>
+      <p style={{ fontSize: 12, margin: 0 }} data-testid="preview-next-step">
+        {unanswered > 0
+          ? "Pick where each card marked below left from, then press Apply."
+          : "Look over the cards leaving or changing, then press Apply."}
+      </p>
 
       {sections.removals.length > 0 ? (
         <section>
@@ -737,7 +755,10 @@ export function PreviewPanel({
                 <div
                   key={`${r.presenceKey}:${removalIdx[i]}`}
                   className="plate"
-                  style={{ padding: 10 }}
+                  style={{
+                    padding: 10,
+                    ...(asked && !where ? { outline: "3px solid #F4C86B", outlineOffset: -3 } : {}),
+                  }}
                 >
                   <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                     <CardFace
@@ -829,10 +850,19 @@ export function PreviewPanel({
         </section>
       ) : null}
 
-      {sections.flagFixes.length > 0 ? <FlagFixSection rows={sections.flagFixes} /> : null}
+      {sections.flagFixes.length > 0 ? (
+        <Fold title={`Variant flags corrected (${sections.flagFixes.length})`}>
+          <FlagFixSection rows={sections.flagFixes} />
+        </Fold>
+      ) : null}
 
       {(sections.returning ?? []).length > 0 ? (
-        <ReturningSection rows={sections.returning} />
+        <Fold
+          title={`Coming back (${sections.returning.reduce((n, r) => n + r.count, 0)})`}
+          testId="returning-fold"
+        >
+          <ReturningSection rows={sections.returning} />
+        </Fold>
       ) : null}
 
       {sections.variantChanges.length > 0 ? (
@@ -892,8 +922,9 @@ export function PreviewPanel({
       ) : null}
 
       {sections.additions.length > 0 ? (
-        <section>
-          <div className="hd u">New cards · ready to place after you apply</div>
+        <Fold
+          title={`New cards (${sections.additions.reduce((n, a) => n + a.count, 0)}) · ready to place after you apply`}
+        >
           <div style={{ display: "grid", gap: 6 }}>
             {sections.additions.map((a) => (
               <div
@@ -915,58 +946,83 @@ export function PreviewPanel({
               </div>
             ))}
           </div>
-        </section>
+        </Fold>
       ) : null}
 
-      {sections.unresolved.newParks.length > 0 || sections.unresolved.stillWaiting > 0 ? (
-        <section>
-          <div className="hd u">Not matched yet</div>
-          <div style={{ fontSize: 11, color: "var(--ink-2)" }}>
-            {sections.unresolved.newParks.length} new from this import ·{" "}
-            {sections.unresolved.stillWaiting} waiting in total. Nothing is lost: they are listed
-            under Cards to match below and match on their own once the card is in the catalog.
-          </div>
-        </section>
-      ) : null}
-
-      {sections.unresolved.forgottenDismissed > 0 ? (
-        <section>
-          <div className="hd u">Dismissed rows</div>
-          <div style={{ fontSize: 11, color: "var(--ink-2)" }} data-testid="forgotten-dismissed">
-            {forgottenDismissedLine(sections.unresolved.forgottenDismissed)}
-          </div>
-        </section>
-      ) : null}
-
-      <div style={{ fontSize: 11, color: "var(--ink-2)" }}>
-        {sections.unchanged} cards unchanged — left exactly as they are.
-      </div>
-
-      {error ? <ErrorPanel message={error} reveal /> : null}
-
-      {unanswered > 0 ? (
-        <div style={{ fontSize: 11, color: "var(--ink-2)" }} data-testid="removal-unanswered">
-          {unanswered === 1
-            ? "1 removed card needs you to pick where it left from."
-            : `${unanswered} removed cards need you to pick where they left from.`}
+      {sections.unresolved.stillWaiting > 0 ? (
+        <div style={{ fontSize: 11, color: "var(--ink-2)" }}>
+          {sections.unresolved.stillWaiting} card
+          {sections.unresolved.stillWaiting === 1 ? " is" : "s are"} not in the catalog yet. Nothing
+          is lost: after you apply they wait under Cards to match, and match on their own once the
+          card is in the catalog.
         </div>
       ) : null}
 
-      <div style={{ display: "flex", gap: 10 }}>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy || unanswered > 0}
-          title={unanswered > 0 ? "Pick where each removed card left from first" : undefined}
-          onClick={onApply}
-        >
-          Apply
-        </button>
-        <button type="button" className="btn" disabled={busy} onClick={onCancel}>
-          Cancel
-        </button>
+      {sections.unresolved.forgottenDismissed > 0 ? (
+        <div style={{ fontSize: 11, color: "var(--ink-2)" }} data-testid="forgotten-dismissed">
+          {forgottenDismissedLine(sections.unresolved.forgottenDismissed)}
+        </div>
+      ) : null}
+
+      {/* Apply stays on screen however long the lists above run: the bar sticks to the bottom (2026-11-28). */}
+      <div
+        style={{
+          position: "sticky",
+          bottom: 0,
+          background: "var(--panel)",
+          borderTop: "3px solid var(--ink)",
+          margin: "0 -16px -16px",
+          padding: "10px 16px",
+          display: "grid",
+          gap: 8,
+        }}
+      >
+        {error ? <ErrorPanel message={error} reveal /> : null}
+
+        {unanswered > 0 && !error ? (
+          <div style={{ fontSize: 11 }} data-testid="removal-unanswered">
+            {unanswered === 1
+              ? "1 card above needs you to pick where it left from."
+              : `${unanswered} cards above need you to pick where they left from.`}
+          </div>
+        ) : null}
+
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy || unanswered > 0}
+            title={unanswered > 0 ? "Pick where each removed card left from first" : undefined}
+            onClick={onApply}
+          >
+            Apply
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** A long, informational list, folded: its title says what and how many; she opens it only if she wants to. */
+function Fold({
+  title,
+  testId,
+  children,
+}: {
+  title: string;
+  testId?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details data-testid={testId}>
+      <summary className="hd u" style={{ cursor: "pointer" }}>
+        {title}
+      </summary>
+      <div style={{ marginTop: 8 }}>{children}</div>
+    </details>
   );
 }
 

@@ -315,7 +315,9 @@ export async function executeApply(
    * place, she says which; the app never guesses. Checked HERE, the one apply path, not only by the screen's
    * disabled button, so no client can apply a guess she never saw (RCA RC-2: enforcement is not opt-in).
    */
-  if (unansweredRemovals(plan, bundle.current, overrides?.retireChoice).length > 0) {
+  // Asked of the plan the PREVIEW showed, so the server asks exactly what the screen asked: a variant change she
+  // marked "Not the same card" retires the copy its row named and adds no question of its own.
+  if (unansweredRemovals(bundle.plan, bundle.current, overrides?.retireChoice).length > 0) {
     throw new Error(REMOVAL_UNANSWERED);
   }
   /** The refills she accepted, validated against the FINAL plan; a bad one refuses the apply (RC-6). */
