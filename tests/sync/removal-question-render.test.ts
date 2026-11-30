@@ -83,7 +83,7 @@ describe("UIL-140 · where did it leave from", () => {
     expect(html).toContain("Where did this one leave from?");
     expect(html).toContain("Binder 1 · front · Yellow");
     expect(html).toContain(">Bulk box<");
-    expect(html).toContain("1 removed card needs you to pick where it left from.");
+    expect(html).toContain("1 card above needs you to pick where it left from.");
     expect(applyButton(html)).toContain("disabled");
     // Not guessed: no refill offer before she says it left the binder.
     expect(html).not.toContain("Pull it into your haul plan");
