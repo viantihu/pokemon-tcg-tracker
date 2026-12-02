@@ -8452,7 +8452,9 @@ app-wide audit this is the tail end of).
 
 - **Reported:** 2026-09-26 (Karvi, relayed by the "Bugdrop integration for user feedback" session, its
   owner). Backlog, not a UAT report.
-- **Status:** Open, backlog; product chosen; blocked on the feedback repos, the GitHub App install, and
+- **Status:** Open, backlog; **code built, off by default** (2026-11-29): the widget renders only where
+  `NEXT_PUBLIC_FEEDBACK_REPO` is set, and never for this repository. Turning it on is blocked on the
+  feedback repos, the GitHub App install and the Vercel variable (runbook A10); reporter identity follows
   multi-user auth. Owner: "Bugdrop integration for user feedback". **Related go-live ruling, 2026-09-26:** Karvi decided THIS repository goes private at go-live, on
 GitHub Pro, as-is (the runbook's A1 and A9, PR [#369](https://github.com/viantihu/pokemon-tcg-tracker/pull/369)); the limit amount is hers to set then. A
 private feedback repository per environment is still recommended.
