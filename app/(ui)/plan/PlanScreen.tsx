@@ -819,7 +819,14 @@ export function PlanScreen({
   ): Promise<false | { lineDone: boolean; line?: LineAfterWrite }> {
     if (done.has(item.incomingId) || shelving) return false;
     const entry = draft.find((d) => d.id === item.incomingId);
-    if (!entry) return false;
+    if (!entry) {
+      // Not a silent no-op (#504): a Done that does nothing reads as a broken button. The row is on the plan but
+      // its copy is no longer in the haul this screen holds, so say so and point at the way out.
+      (extra?.report ?? setError)(
+        "This card is no longer in your haul, so it can't be shelved from here. Reload the plan to see where it stands.",
+      );
+      return false;
+    }
 
     setError(null);
     setShelving(item.incomingId);
@@ -1027,6 +1034,10 @@ export function PlanScreen({
   const popCopyId = popItem
     ? (draft.find((d) => d.id === popItem.incomingId)?.existingCopyId ?? null)
     : null;
+  // #504: a line popup that has nothing to show must not stay "open" while rendering nothing — Done then does
+  // nothing at all. Either the card's fresh derivation no longer routes it into a line (the forecast that opened
+  // the popup was stale: the spotlight now offers a plain Done), or its copy is not in the haul.
+  const popUnshowable = !!popItem && (!popCopyId || (!!popLive && !popProposal));
   const loadLineModelFor = useCallback(
     async (
       copyId: string,
@@ -1345,7 +1356,14 @@ export function PlanScreen({
   return (
     <>
       {error && (
-        <div className="alertbar" role="alert" style={{ background: "#FFD9DF" }}>
+        <div
+          className="alertbar"
+          role="alert"
+          style={{ background: "#FFD9DF" }}
+          // #504: the spotlight is usually scrolled well below this bar, so a refusal printed here was
+          // invisible and Done looked dead. Bring it into view when it appears.
+          ref={(el) => el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })}
+        >
           <span>!</span>
           <b>{error}</b>
         </div>
@@ -1419,6 +1437,20 @@ export function PlanScreen({
         />
       )}
 
+      {popUnshowable ? (
+        <div className="lp-overlay">
+          <div className="lp-pop panel" role="dialog" aria-label="Line">
+            <div className="u rp-hint" role="alert">
+              {popCopyId
+                ? "That card no longer goes into a line. Close this and press Done to shelve it."
+                : "This card is no longer in your haul, so its line can't be opened. Reload the plan to see where it stands."}
+            </div>
+            <button type="button" className="btn" onClick={closeLinePopup}>
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
       {popItem && popCopyId && !popLive ? (
         // Until the card's fresh derivation is in: the plan's forecast is per card, so it can be stale by now
         // (Charmander just started the line Charmeleon's forecast would start again), and the fresh one also
