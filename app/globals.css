@@ -1,26 +1,4918 @@
 @import "tailwindcss";
 
+/* ============================================================
+   BINDER OPS — palette + primitives (design/prototype.html).
+   Retro "16-bit" cocowyo olive/cream aesthetic. The bundled
+   Silkscreen/Press Start pixel fonts are approximated with a
+   monospace stack (no font files shipped); layout, palette and
+   structure follow the visual contract.
+   ============================================================ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
+  --olive: #6d7b3c;
+  --panel: #fbf2dd;
+  --panel-2: #f1d6af;
+  --ink: #3c3c3b;
+  --ink-2: #5f5035;
+  --ink-3: #84572f;
+  --hi: #fffaf0;
+  --lo: #e4ba77;
+  --note: #fedf4f;
+  --mint: #adebb3;
+  --lime: #9fd45b;
+  --dead: #a89d85;
+  --ok: #3aa94f;
+  --font: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  /* band hues (design/prototype.html :root) — used by line detail, decisions, and the move panel */
+  --b-red: #ec6f4d;
+  --b-orange: #c9762b;
+  --b-yellow: #fedf4f;
+  --b-olive: #8f9a3a;
+  --b-green: #45c55d;
+  --b-navy: #3b5687;
+  --b-sky: #6fb9dd;
+  --b-purple: #9d6fb8;
+  --b-pink: #ff94a6;
+  --b-white: #fdf6e6;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--olive);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-size:
+    4px 4px,
+    4px 4px;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+}
+
+.u {
+  text-transform: uppercase;
+}
+
+/* ---------- primitives ---------- */
+.panel {
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    5px 5px 0 rgba(60, 60, 59, 0.2);
+}
+.plate {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    4px 4px 0 rgba(60, 60, 59, 0.22);
+  text-transform: uppercase;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+}
+.btn:hover {
+  background: var(--hi);
+}
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow:
+    inset 2px 2px 0 var(--lo),
+    inset -2px -2px 0 var(--hi),
+    1px 1px 0 rgba(60, 60, 59, 0.22);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.22),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35),
+    4px 4px 0 rgba(60, 60, 59, 0.28);
+}
+.btn-primary:hover {
+  background: #241f1a;
+}
+.field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+.field::placeholder {
+  color: var(--ink-2);
+}
+.dither {
+  background-image: repeating-conic-gradient(rgba(60, 60, 59, 0.22) 0% 25%, transparent 0% 50%);
+  background-size: 4px 4px;
+}
+
+/* ---------- app frame ---------- */
+.app {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 14px 14px 90px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 rgba(60, 60, 59, 0.2);
+}
+.brand .mark {
+  width: 22px;
+  height: 22px;
+  background: var(--panel);
+  position: relative;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.brand .mark::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: #ec6f4d;
+}
+.brand b {
+  font-size: 14px;
+  letter-spacing: 0.14em;
+}
+.brand span {
+  font-size: 10px;
+  color: #e4ba77;
+  letter-spacing: 0.1em;
+}
+nav.menu {
+  display: flex;
+  flex: 1;
+  gap: 0;
+  flex-wrap: wrap;
+}
+nav.menu .tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 3px solid var(--ink);
+  border-right-width: 0;
+  background: var(--panel-2);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo);
+  text-transform: uppercase;
+  font-size: 12px;
+  color: inherit;
+}
+nav.menu .tab:last-child {
+  border-right-width: 3px;
+}
+nav.menu .tab:hover {
+  background: var(--hi);
+}
+nav.menu .tab.on {
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.18);
+}
+nav.menu .tab .n {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+/* ---------- haul bar ---------- */
+.haulbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px;
+  margin-bottom: 10px;
+}
+/* UIL-126: a plain extra copy's note in the spotlight, and its "Swap this one into the line…". */
+.spot .extracopy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 11px;
+  border: 2px solid var(--ink);
+  background: var(--panel-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.spot .extracopy .btn {
+  align-self: flex-start;
+}
+/* The Haul Plan's line badge (UIL-117, v3 section 1): start green, add yellow, replace pink; it opens the popup. */
+.linebadge {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 3px solid var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.25);
+  cursor: pointer;
+}
+.linebadge.start {
+  background: var(--mint);
+}
+.linebadge.add {
+  background: var(--note);
+}
+.linebadge.replace {
+  background: var(--b-pink);
+}
+/* At a phone width the badge wraps under its verb ("＋ Starts / Charizard line") instead of squeezing the card's
+   name to "Charma…" (UX review of #392). It stays one button, so one tap target. */
+@media (max-width: 420px) {
+  .linebadge {
+    max-width: 112px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+  }
+}
+/* "Search haul" (UIL-115): under the haul bar, results as the app's card tiles (`.cgrid`). */
+.haulsearch {
+  padding: 9px 13px;
+  margin-bottom: 10px;
+}
+.ccard.done {
+  opacity: 0.75;
+}
+.haulbar .hk {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.13em;
+}
+.haulbar .hv {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.xp {
+  display: flex;
+  gap: 3px;
+  flex: 1 1 160px;
+  /* Belt and braces behind `progressPips` (UIL-007): a flex item defaults to min-width:auto, so an
+     over-long strip would widen the whole bar rather than clip. Never let the strip set the width. */
+  min-width: 0;
+  overflow: hidden;
+}
+.xp i {
+  display: block;
+  flex: 1;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: var(--panel-2);
+}
+.xp i.f {
+  background: var(--lime);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+.alertbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 3px solid var(--ink);
+  background: var(--note);
+  box-shadow: 5px 5px 0 rgba(60, 60, 59, 0.18);
+}
+.alertbar.ok {
+  background: var(--mint);
+}
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* ---------- plan layout ---------- */
+.planwrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 12px;
+  align-items: start;
+}
+.worklist {
+  padding: 0;
+}
+.bandhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 3px solid var(--ink);
+  border-top: 3px solid var(--ink);
+  background: var(--panel-2);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.bandgroup:first-child .bandhead {
+  border-top: 0;
+}
+.chip {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ink);
+  flex: 0 0 auto;
+}
+.bandhead .nm {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+.bandhead .ty {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+}
+.bandhead .ct {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-2);
+}
+.subhead {
+  padding: 5px 12px 5px 44px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
+  background: var(--panel-2);
+  border-bottom: 2px solid var(--lo);
+}
+.emptyband {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  border-bottom: 2px solid var(--lo);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.emptyband .resv {
+  flex: 1;
+  height: 16px;
+  border: 2px dashed var(--ink-3);
+}
+.row {
+  display: grid;
+  grid-template-columns: 26px 12px 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-bottom: 2px solid var(--lo);
+  cursor: pointer;
+  background: var(--panel);
+  min-height: 64px;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.row:hover {
+  background: var(--hi);
+}
+.row.cur {
+  background: var(--note);
+  box-shadow:
+    inset 4px 0 0 var(--ink),
+    inset -4px 0 0 var(--ink);
+}
+.row.done {
+  background: var(--panel-2);
+  color: var(--ink-3);
+}
+.row.done .nm {
+  text-decoration: line-through;
+}
+.row .box {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+}
+.row.done .box {
+  background: var(--ok);
+}
+.row .rail {
+  width: 10px;
+  height: 46px;
+  border: 2px solid var(--ink);
+}
+.row .nm {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row .meta {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.no {
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background: var(--hi);
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.actwrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.act {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 3px solid var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.2);
+  white-space: nowrap;
+}
+.needs {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 3px solid var(--ink);
+  background: #ec6f4d;
+  color: var(--ink);
+  font-size: 10px;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.25);
+}
+/* Sits beside `.act` in `.actwrap` to mark a card she overrode (UIL-037), so a scroll picks out her
+   own decisions from a wall of cascade-proposed ones without opening the spotlight for each. */
+.moved {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 10px;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.25);
+}
+/* A card that arrived while the Haul Plan was open (UIL-114): the same chip, in the highlight colour. */
+.newcard {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  color: var(--ink);
+  font-size: 10px;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.25);
+  vertical-align: middle;
+}
+
+/* ---------- card face ---------- */
+.face {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  overflow: hidden;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.2);
+}
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  image-rendering: pixelated;
+}
+.face .fallback {
+  /* UIL-081: the prototype's pixel sigil over the cream face, initials as a small legend beneath. */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-bottom: 9px;
+  color: var(--ink);
+}
+.face .fallback .sigil {
+  display: block;
+  width: 62%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.face .fallback .init {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.face.l .fallback .init {
+  font-size: 10px;
+  bottom: 6px;
+}
+.face.s {
+  width: 34px;
+  height: 47px;
+  border-width: 2px;
+}
+.face.m {
+  width: 52px;
+  height: 72px;
+}
+.face.l {
+  width: 104px;
+  height: 145px;
+}
+
+/* ---------- spotlight ---------- */
+.spot {
+  position: sticky;
+  /* UIL-058: offset by the pinned haul bar, not a bare 14px.
+     `.haulbar` became sticky at `top: 0` for UIL-019 and publishes its measured height as
+     `--haulbar-h`. Only `.bandhead` was taught to consume it, so on desktop (>1080px, where this
+     rule applies at all — see the 1080px query) `.spot` still pinned at 14px, i.e. UNDERNEATH the
+     bar, hiding its own "NOW HANDLING" cap and the top of the card. The fallback `0px` keeps this
+     identical to the old behaviour before the measurement lands, or on any screen where the bar is
+     not sticky. */
+  top: calc(var(--haulbar-h, 0px) + 14px);
+  /* Explicit rather than `auto`. The bar SHOULD paint over the panel while the panel slides under
+     it, which auto stacking happened to give — but relying on that means any later rule with a
+     z-index silently reverses it. Above `.bandhead` (3), below `.haulbar` (6). */
+  z-index: 4;
+  padding: 0;
+  overflow: hidden;
+}
+.spot .cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+.spot .body {
+  padding: 13px;
+}
+.hand {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hand .nm {
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.hand .sb {
+  font-size: 10px;
+  color: var(--ink-2);
+  margin-top: 7px;
+  line-height: 1.6;
+}
+.hand .bd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin-top: 8px;
+}
+.doit {
+  padding: 11px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  margin-bottom: 10px;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.5);
+}
+.doit b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  font-weight: 400;
+}
+.doit .sg {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  font-size: 12px;
+}
+.wy {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.65;
+  margin-bottom: 11px;
+  padding-left: 11px;
+  border-left: 5px solid var(--lo);
+}
+.spotbtns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.spotbtns .go {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  padding: 14px 12px;
+  justify-content: center;
+}
+.foot {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+/* ---------- intake entry ---------- */
+.entry {
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.entryhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.lookup {
+  position: relative;
+}
+.sugg {
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.sugg button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid var(--lo);
+  background: var(--panel);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.sugg button:hover {
+  background: var(--note);
+}
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.variants button {
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: inherit;
+  cursor: pointer;
+}
+.variants button.on {
+  background: var(--note);
+}
+.draftlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  max-height: 260px;
+  /* Vertical only. `overflow: auto` scrolls BOTH axes, so any row that cannot shrink drew a
+     full-width horizontal bar under the list, outside the bordered rows (UIL-007). */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.draftrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 6px 8px;
+}
+.draftrow .di {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.tag {
+  display: inline-block;
+  /* Keeps a long raw Dex variant string ("Waiting from sync · Trick or Trade 2023") from setting a
+     row's min width (UIL-007). It already wraps; this stops it overflowing a narrow parent. */
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+  background: var(--hi);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.iconbtn {
+  padding: 4px 8px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.iconbtn:hover {
+  background: var(--lo);
+}
+
+/* ---------- stub screens ---------- */
+.stub {
+  padding: 40px 24px;
+  text-align: center;
+}
+.stub h1 {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
+}
+.stub p {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.8;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   M7 — line detail (scr-line), decision cards, move panel.
+   Appended + scoped (design/prototype.html). Classes here are
+   used only by the line group and the shared decision/move
+   components; nothing above is restyled.
+   ============================================================ */
+
+.btn.sm {
+  padding: 6px 10px;
+  font-size: 10px;
+  gap: 6px;
+}
+
+/* ---------- line detail strip ---------- */
+.linehead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+/* "Delete line" in the line header (UIL-118): the button, and what it says before the second tap. */
+.dlrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dlwhy {
+  font-size: 11px;
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+.linetabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: 12px;
+}
+.linetabs .lt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 3px solid var(--ink);
+  border-right-width: 0;
+  background: var(--panel-2);
+  font-size: 11px;
+  color: inherit;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+}
+.linetabs .lt:last-child {
+  border-right-width: 3px;
+}
+.linetabs .lt:hover {
+  background: var(--hi);
+}
+.linetabs .lt.on {
+  background: var(--ink);
+  color: var(--panel);
+}
+.linetitle {
+  padding: 12px 14px;
+  flex: 1;
+  min-width: 260px;
+}
+.linetitle .sp {
+  font-size: 20px;
+  letter-spacing: 0.08em;
+}
+.linetitle .lc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.12em;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 3px solid var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  box-shadow: 4px 4px 0 rgba(60, 60, 59, 0.2);
+}
+.status.capped {
+  background: var(--b-purple);
+  color: var(--ink);
+}
+.status.terminated {
+  background: var(--dead);
+}
+.status.open {
+  background: var(--note);
+}
+.status.complete,
+.status.closed {
+  background: var(--mint);
+}
+
+.page {
+  position: relative;
+  padding: 18px 16px 22px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(60, 60, 59, 0.045) 0 1px,
+    transparent 1px 5px
+  );
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    6px 6px 0 rgba(60, 60, 59, 0.2);
+}
+.pagerail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 13px;
+  border-right: 3px solid var(--ink);
+}
+.pageholes {
+  position: absolute;
+  left: 22px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+}
+.pageholes i {
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--ink);
+  background: var(--olive);
+  border-radius: 50%;
+}
+.strip {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  margin-left: 48px;
+  min-height: 300px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+.slot {
+  width: 178px;
+  flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+.slotlabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+.pocket {
+  flex: 1;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset -3px -3px 0 rgba(60, 60, 59, 0.1),
+    5px 5px 0 rgba(60, 60, 59, 0.18);
+}
+.pocket .top {
+  padding: 6px 8px;
+  border-bottom: 3px solid var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ink);
+}
+.pocket .art {
+  height: 150px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-bottom: 3px solid var(--ink);
+}
+.pocket .art .face.l {
+  width: 96px;
+  height: 134px;
+}
+.pocket .info {
+  padding: 8px;
+}
+.pocket .cn {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+.pocket .cs {
+  font-size: 9px;
+  color: var(--ink-2);
+  margin-top: 5px;
+  line-height: 1.7;
+}
+.pocket .info .no {
+  display: inline-block;
+  margin-top: 5px;
+}
+.slot.filled .pocket {
+  background: var(--panel);
+}
+.slot.filled .pocket .art {
+  background: var(--panel-2);
+}
+.slot.placeholder .pocket {
+  background: var(--note);
+  border-style: dashed;
+}
+.slot.placeholder .pocket .top {
+  background: var(--ink);
+  color: var(--panel);
+  border-bottom-style: dashed;
+}
+.slot.placeholder .pocket .art {
+  border-bottom-style: dashed;
+  background: repeating-linear-gradient(45deg, rgba(60, 60, 59, 0.06) 0 4px, transparent 4px 9px);
+}
+.slot.placeholder .face {
+  opacity: 0.7;
+  filter: grayscale(0.3);
+}
+.price {
+  margin-top: 7px;
+  font-size: 11px;
+  border: 2px solid var(--ink);
+  background: var(--hi);
+  padding: 4px 6px;
+  display: inline-block;
+}
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 11px;
+  background: var(--ink);
+  margin-left: 6px;
+  vertical-align: -1px;
+  animation: blink 1s steps(1) infinite;
+}
+.alts {
+  margin-top: 7px;
+  font-size: 9px;
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+.slot.block .pocket {
+  background: var(--dead);
+  border-color: #5f5035;
+  box-shadow:
+    inset 0 0 0 3px rgba(60, 60, 59, 0.16),
+    5px 5px 0 rgba(60, 60, 59, 0.14);
+}
+.slot.block .pocket .top {
+  background: #5f5035;
+  color: var(--panel);
+}
+.slot.block .pocket .art {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(60, 60, 59, 0.34) 0 4px,
+    transparent 4px 9px
+  );
+  border-bottom-color: #5f5035;
+}
+.slot.block .cn {
+  color: #3c3c3b;
+}
+.slot.block .cs {
+  color: #5f5035;
+}
+.xmark {
+  width: 44px;
+  height: 44px;
+  position: relative;
+}
+.xmark i {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  width: 44px;
+  height: 5px;
+  background: #3c3c3b;
+}
+.xmark i:first-child {
+  transform: rotate(45deg);
+}
+.xmark i:last-child {
+  transform: rotate(-45deg);
+}
+.tagline {
+  margin-top: 8px;
+  padding: 4px 6px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  border: 2px solid var(--ink);
+  display: inline-block;
+}
+.slot.block .tagline {
+  background: #5f5035;
+  color: var(--panel-2);
+}
+.arrowcell {
+  flex: 0 0 auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 18px;
+}
+.arrowcell .evlabel {
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+}
+.pxarrow {
+  width: 26px;
+  height: 14px;
+  position: relative;
+}
+.pxarrow i {
+  position: absolute;
+  background: var(--ink);
+}
+.pxarrow i:nth-child(1) {
+  left: 0;
+  top: 5px;
+  width: 16px;
+  height: 4px;
+}
+.pxarrow i:nth-child(2) {
+  left: 14px;
+  top: 1px;
+  width: 4px;
+  height: 12px;
+}
+.pxarrow i:nth-child(3) {
+  left: 18px;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+}
+.arrowcell.dead .pxarrow i {
+  background: var(--dead);
+}
+.capcell {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-top: 18px;
+}
+.capplate {
+  width: 158px;
+  padding: 11px;
+  border: 3px solid var(--ink);
+  background: var(--b-purple);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 rgba(60, 60, 59, 0.2);
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 88% 100%, 0 100%);
+}
+.capplate .k {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  margin-bottom: 6px;
+}
+.capplate .t {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.capplate .w {
+  margin-top: 8px;
+  font-size: 9px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.tear {
+  width: 14px;
+  align-self: stretch;
+  background: linear-gradient(135deg, transparent 50%, var(--ink) 50%) 0 0 / 14px 14px repeat-y;
+}
+.lineinfo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.lineinfo .box {
+  padding: 12px;
+}
+.lineinfo .k {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin-bottom: 7px;
+}
+.lineinfo .v {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.movebtn {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.2);
+}
+.movebtn:hover {
+  background: var(--hi);
+}
+.slot .movebtn {
+  width: 100%;
+  margin-top: 6px;
+}
+.movebtn.wide {
+  width: 100%;
+  padding: 11px;
+  text-align: center;
+  justify-content: center;
+}
+
+/* ---------- decision + move overlay ---------- */
+.veil {
+  position: fixed;
+  inset: 0;
+  background: rgba(60, 60, 59, 0.62);
+  display: none;
+  z-index: 50;
+  overflow: auto;
+  padding: 18px;
+}
+.veil.on {
+  display: block;
+}
+.dsheet {
+  max-width: 900px;
+  margin: 12px auto;
+  padding: 0;
+}
+.dsheet .cap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: var(--ink);
+  color: var(--panel);
+}
+.dsheet .cap .t {
+  font-size: 14px;
+  letter-spacing: 0.1em;
+}
+.dsheet .cap .n {
+  font-size: 10px;
+  color: #e4ba77;
+}
+.dsheet .body {
+  padding: 22px;
+}
+.dkind {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 3px solid var(--ink);
+  background: var(--note);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+}
+.dq {
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  margin-bottom: 20px;
+}
+.ev {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.ev .col {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.ev .h {
+  padding: 8px 11px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.ev .c {
+  padding: 12px 13px;
+}
+.ev ul {
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.85;
+}
+.ev li {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 2px solid var(--lo);
+}
+.ev li:last-child {
+  border-bottom: 0;
+}
+.tick {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  margin-top: 3px;
+}
+.tick.y {
+  background: var(--mint);
+}
+.tick.n {
+  background: var(--dead);
+}
+.tick.s {
+  background: var(--b-purple);
+}
+.dprop {
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  padding: 14px 15px;
+  margin-bottom: 20px;
+  box-shadow:
+    inset 2px 2px 0 #fff,
+    inset -2px -2px 0 var(--lo);
+}
+.dprop .k {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.dprop .t {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.wish {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  margin-bottom: 20px;
+}
+.wish .k {
+  padding: 8px 11px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.wish .k .sel {
+  color: #e4ba77;
+}
+.wcards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+}
+.wcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 138px;
+  padding: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: 3px 3px 0 rgba(60, 60, 59, 0.2);
+}
+.wcard.on {
+  background: var(--note);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.wcard .top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.wcard .badge {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  border: 2px solid var(--ink);
+  padding: 2px 4px;
+  background: var(--hi);
+  white-space: nowrap;
+}
+.wcard .wn {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.wcard .wno {
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+}
+.wcard .wpx {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.wcard .pill {
+  align-self: flex-start;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  border: 2px solid var(--ink);
+  padding: 2px 5px;
+  background: var(--mint);
+}
+.dchoices {
+  display: grid;
+  gap: 12px;
+}
+.dchoice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 14px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  box-shadow: 4px 4px 0 rgba(60, 60, 59, 0.2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dchoice:hover {
+  background: var(--hi);
+}
+.dchoice.rec {
+  background: var(--note);
+}
+.dchoice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dchoice .lb {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+.dchoice .ds {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-2);
+  margin-top: 4px;
+  line-height: 1.7;
+}
+.dchoice .ar {
+  margin-left: auto;
+  font-size: 14px;
+}
+.hint {
+  margin-top: 14px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+
+/* ---------- move panel (shared) ---------- */
+.ovr {
+  margin-top: 12px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  box-shadow: 4px 4px 0 rgba(60, 60, 59, 0.2);
+}
+.ovr .ohead {
+  padding: 9px 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ovr .ohead .yc {
+  color: #e4ba77;
+}
+.ovr .obody {
+  padding: 14px;
+}
+.orow {
+  margin-bottom: 14px;
+}
+.orow .ol {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin-bottom: 7px;
+  min-height: 1px;
+}
+.ochips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ochip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.ochip:hover {
+  background: var(--hi);
+}
+.ochip.on {
+  background: var(--note);
+}
+.ochip.spec {
+  box-shadow: inset 0 -4px 0 var(--b-purple);
+}
+.ochip.bulk {
+  box-shadow: inset 0 -4px 0 var(--ink-2);
+}
+.ochip .sw {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  flex: 0 0 auto;
+}
+.ochip .rt {
+  font-size: 8px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+.osum {
+  padding: 11px 12px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  box-shadow:
+    inset 2px 2px 0 #fff,
+    inset -2px -2px 0 var(--lo);
+}
+.oconfirm {
+  width: 100%;
+  padding: 13px;
+  border: 3px solid var(--ink);
+  background: var(--note);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  color: var(--ink);
+  box-shadow: 4px 4px 0 rgba(60, 60, 59, 0.2);
+  text-transform: uppercase;
+}
+.oconfirm:hover:not([disabled]) {
+  background: #f4c86b;
+}
+.oconfirm[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.oskip {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  padding: 8px 2px;
+  font-style: italic;
+}
+.movedtag {
+  margin-top: 7px;
+  padding: 5px 7px;
+  border: 3px solid var(--ink);
+  background: #f4c86b;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+}
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 rgba(60, 60, 59, 0.3);
+  padding: 12px 16px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  z-index: 90;
+  max-width: 88vw;
+}
+
+@media (max-width: 1080px) {
+  .planwrap {
+    grid-template-columns: 1fr;
+  }
+  .spot {
+    position: static;
+  }
+  .ev {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .app {
+    padding: 10px 10px 120px;
+  }
+  .brand span {
+    display: none;
+  }
+  nav.menu .tab {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+  nav.menu .tab .n {
+    display: none;
+  }
+  .planwrap {
+    display: flex;
+    flex-direction: column;
+  }
+  /* UIL-125: on a phone the spotlight is NOT pinned. Sticky at up to 56vh it covered 456 of 812px at 375 (the list
+     kept about 3 rows), slid over the sticky haul bar, and cut "Confirm its line" off inside its own scroll. It sits
+     above the list and scrolls with the page, as it already does at 721-1080px; picking a card from the list brings
+     it back into view (PlanView's `selectFromList`), below the pinned haul bar. */
+  .spot {
+    order: -1;
+    position: static;
+    scroll-margin-top: calc(var(--haulbar-h, 0px) + 8px);
+  }
+}
+
+/* ==== merged from develop: M5 backfill + auth login styles (reconciled M7↔develop) ==== */
+/* ---------- backfill wizard (M5; design/mockups.html scr-10) ---------- */
+.bfhead {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.bfhead .bfnote {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+.hd {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  margin-bottom: 10px;
+  color: var(--ink-2);
+}
+.seq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+}
+.seq .c {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--panel-2);
+  font-size: 10px;
+}
+.seq .c .tx {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.seq .c .nm {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+.lineform {
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  overflow: hidden;
+}
+.lineform .cap2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.lineform .lf {
+  display: grid;
+  grid-template-columns: 70px 150px minmax(0, 1fr) 160px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--lo);
+}
+.lineform .lf:last-child {
+  border-bottom: 0;
+}
+.lineform .st {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+.lineform .f {
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  padding: 7px 9px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.lineform .f.ph {
+  background: var(--note);
+  border-style: dashed;
+}
+.lineform .f.blk {
+  background: var(--dead);
+  color: #3c3c3b;
+}
+/* UIL-117 PR 5: a stage she left empty (a slot on no wishlist), and one not decided yet. */
+.lineform .f.em {
+  background: var(--panel-2);
+  border-style: dashed;
+  color: var(--ink-2);
+}
+.lineform .f.und {
+  background: var(--panel);
+  border-style: dotted;
+  color: var(--ink-2);
+}
+.seg3 {
+  display: flex;
+}
+.seg3 button {
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-right-width: 0;
+  background: var(--panel-2);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+  cursor: pointer;
+}
+.seg3 button:last-child {
+  border-right-width: 3px;
+}
+/* Four choices on a phone (UIL-117 C): one line each, never "I have / it" (measured at 375). Below 360 the row is
+   narrower than the four labels, so the choices wrap onto a second line, each label still whole (UX review of #422). */
+@media (max-width: 420px) {
+  .seg3 button {
+    padding: 6px 7px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .seg3 {
+    flex-wrap: wrap;
+  }
+  .seg3 button {
+    border-right-width: 3px;
+    margin-bottom: -3px;
+  }
+}
+.seg3 button.on {
+  background: var(--ink);
+  color: var(--panel);
+}
+.seg3 button.on.ph {
+  background: var(--note);
+  color: var(--ink);
+  /* A picked Chase reads as picked beside the tan (the note fill alone is about 1.06:1; UX review of #422). */
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-weight: 700;
+}
+.seg3 button.on.blk {
+  background: #5f5035;
+  color: #f1d6af;
+}
+/* Leave empty, picked: an inset ink ring on a light fill, so it reads as picked beside the unpicked tan (the fill
+   alone was 1.3:1; the ring is 7.9:1 against it) and stays apart from Filled's solid ink and Block's brown. */
+.seg3 button.on.em {
+  background: var(--hi);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-weight: 700;
+}
+.seg3 button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.bfbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+}
+.taglist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chiptag {
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  color: inherit;
+}
+.chiptag.on {
+  background: var(--mint);
+}
+
+.lineform .lf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.lineform .lf .f {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* ==== M8 surfaces (Lookup · Collections · Wishlist · Capacity · Settings); appended, reuses primitives above ==== */
+
+/* ============================================================
+   M8 surfaces — Lookup · Collections · Wishlist · Capacity · Settings
+   (design/prototype.html scr-look, scr-coll). Appended + scoped;
+   reuses the primitives above (.panel/.btn/.field/.chip/.face/…).
+   ============================================================ */
+
+/* ---------- lookup (scr-look) ---------- */
+.lookwrap {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.answer {
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.answer .cap {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+.answer .hand {
+  gap: 12px;
+}
+.answer .hand .nm {
+  font-size: 18px;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.answer .hand .sb {
+  font-size: 10px;
+  color: var(--ink-2);
+  margin-top: 7px;
+  letter-spacing: 0.1em;
+}
+.hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-bottom: 3px solid var(--ink);
+}
+.bandstack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+.bandstack i {
+  display: block;
+  width: 16px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  opacity: 0.5;
+}
+.bandstack i.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.where {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.where small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-2);
+  letter-spacing: 0.14em;
+  margin-top: 7px;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+}
+.fact {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 13px;
+  border-bottom: 2px solid var(--lo);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.fact:last-child {
+  border-bottom: 0;
+}
+.fact .ic {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  background: var(--panel-2);
+}
+.fact b {
+  letter-spacing: 0.08em;
+}
+.fact.y .ic {
+  background: var(--mint);
+}
+.fact.hot .ic {
+  background: #ec6f4d;
+  color: var(--panel);
+}
+.fact.n .ic {
+  color: var(--ink-2);
+}
+.notfound {
+  padding: 22px 16px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.notfound b {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- collections + wishlist (scr-coll) ---------- */
+.collhd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.segbar {
+  display: flex;
+  border: 3px solid var(--ink);
+  margin-left: auto;
+}
+.seg {
+  padding: 8px 14px;
+  background: var(--panel);
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  cursor: pointer;
+}
+.seg + .seg {
+  border-left: 3px solid var(--ink);
+}
+.seg.on {
+  background: var(--ink);
+  color: var(--panel);
+}
+.collwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.collnew .newcollbtn {
+  width: 100%;
+  padding: 14px;
+  border: 3px dashed var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  color: var(--ink);
+}
+.collnew .newcollbtn:hover {
+  background: var(--note);
+  border-style: solid;
+}
+.collcard {
+  padding: 16px;
+}
+.collhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.collname {
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+.collmeta {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  margin-top: 5px;
+}
+.collactions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.modetoggle {
+  display: flex;
+  border: 3px solid var(--ink);
+  flex: 0 0 auto;
+  /* Hug the buttons in every container (UIL-025). `.orow` is redefined further down as a column flex
+     box, whose default `align-items: stretch` pulled this border out to the row's full width while the
+     buttons kept their own; `flex: 0 0 auto` only governs the main axis. `width: fit-content` also
+     covers the block and row-flex containers (.viewmode, .collactions) that `align-self` would not. */
+  width: fit-content;
+}
+.modebtn {
+  padding: 7px 12px;
+  background: var(--panel);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  color: var(--ink);
+  border: none;
+}
+.modebtn + .modebtn {
+  border-left: 3px solid var(--ink);
+}
+.modebtn.on {
+  background: var(--note);
+}
+.editcollbtn {
+  padding: 7px 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  color: var(--ink);
+}
+.editcollbtn:hover {
+  background: var(--hi);
+}
+.cbar {
+  height: 16px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.cbar i {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+  border-right: 3px solid var(--ink);
+  transition: width 0.2s;
+}
+.cbar i.hot {
+  background: #ec6f4d;
+}
+.cprog {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+}
+.cprog b {
+  color: var(--ink);
+}
+.cprog .need {
+  color: var(--ink-3);
+}
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.ccard {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ccard.need {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--panel),
+    var(--panel) 6px,
+    var(--panel-2) 6px,
+    var(--panel-2) 12px
+  );
+}
+.ccard .cn {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.ccard .cno {
+  font-size: 8px;
+  letter-spacing: 0.03em;
+  color: var(--ink-2);
+}
+.cpill {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  margin-top: 2px;
+}
+.cpill.have {
+  background: var(--mint);
+}
+.cpill.wish {
+  background: var(--note);
+}
+/* On a collection's list, but she holds no copy of it anywhere (UIL-113). */
+.cpill.gone {
+  background: var(--panel);
+  border-style: dashed;
+}
+.wbtn {
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  padding: 5px 7px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  cursor: pointer;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.wbtn:hover {
+  background: var(--note);
+}
+.infbox {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 18px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.infnum {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.inflab {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+.logbtn {
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  background: var(--note);
+  cursor: pointer;
+  color: var(--ink);
+  margin-top: 12px;
+  box-shadow: 2px 2px 0 rgba(60, 60, 59, 0.2);
+}
+.logbtn:hover {
+  background: #f4c86b;
+}
+
+/* ---------- wishlist ---------- */
+.wishwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wishbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+}
+.wishgroup {
+  padding: 0;
+  overflow: hidden;
+}
+.wishrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 2px solid var(--lo);
+}
+.wishrow:last-child {
+  border-bottom: 0;
+}
+.wishrow .nm {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+.wishrow .meta {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  margin-top: 3px;
+}
+.wishrow .alts {
+  font-size: 9px;
+  color: var(--ink-3);
+  letter-spacing: 0.05em;
+  margin-top: 3px;
+}
+.wprice {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ---------- capacity (Binders) ---------- */
+.capwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roombar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+}
+.roomchips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.roomchip {
+  padding: 5px 9px;
+  border: 3px solid var(--ink);
+  background: var(--mint);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.capgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.capcard {
+  padding: 13px;
+}
+/* UIL-055: the whole header is the fold toggle (front/back is ONE binder card now, not two, so
+   there is exactly one header to make into a button — same shape as `.bandhead`/`.collfold`). */
+.capfold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.capfold .nm {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+/* One binder can hold two sections (front/back); each gets its own labelled block within the ONE
+   card rather than its own card — that split is what UIL-055 asked to stop looking like. */
+.capsection + .capsection {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid var(--lo);
+}
+.capsection .half {
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+/* Front/back header inside the expanded card grid (UIL-055) — same sizing as `.capsection .half`
+   above, since both label "which half" within the one binder card; no left indent, unlike `.subhead`,
+   because there's no icon gutter here to align to. Top spacing between groups is set inline per
+   instance (0 for the first group, 10px after) since `:first-child` can't tell "first group" from
+   "first child of its own wrapper" here — every group wrapper's header is that. */
+.cghead {
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+}
+.flag {
+  margin-left: auto;
+  font-size: 9px;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  letter-spacing: 0.08em;
+}
+.flag-ok {
+  background: var(--mint);
+}
+.flag-near {
+  background: var(--note);
+}
+.flag-full {
+  background: #ec6f4d;
+  color: var(--panel);
+}
+.flag-empty {
+  background: var(--panel-2);
+  color: var(--ink-2);
+}
+/* UIL-055: was a 5-column grid, value stacked above an 8px label — five illegible columns in one
+   card. Horizontal "LABEL … value" rows instead: a label reads left to right at a normal size, and
+   five rows read as a small table rather than a strip of unlabelled numbers. */
+.capnums {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+.capstat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.capstat .sl {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+.capstat .sv {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.capstat .sv.strong {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+
+/* ---------- settings ---------- */
+.setwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.setpanel {
+  padding: 14px;
+}
+.sethead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid var(--lo);
+  padding-bottom: 8px;
+}
+.binderlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.binderrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 8px 10px;
+}
+.binderrow .nm {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+.binderrow .meta {
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  margin-top: 3px;
+}
+.binderrow > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.binderform {
+  margin-top: 12px;
+  padding: 12px;
+}
+.ff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 160px;
+}
+.fld.sm {
+  flex: 0 0 120px;
+}
+.fld.chk {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.fld .fl {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+.ffbtns {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.bandorder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bandrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 7px 10px;
+}
+.bandrow .pos {
+  width: 22px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.bandrow .ord {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.typemap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.typerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 7px 10px;
+}
+.typerow .ty {
+  flex: 0 0 84px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.typerow .arw {
+  color: var(--ink-2);
+}
+.typerow .field {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+/* ---------- modal overlay (collection editor / log a card) ---------- */
+.veil {
+  position: fixed;
+  inset: 0;
+  background: rgba(60, 60, 59, 0.55);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 14px;
+  z-index: 40;
+  overflow: auto;
+}
+.veil.on {
+  display: flex;
+}
+.dsheet {
+  width: 100%;
+  max-width: 560px;
+  padding: 0;
+  overflow: hidden;
+}
+.dsheet .cap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.dsheet .cap .t {
+  letter-spacing: 0.14em;
+}
+.dsheet .cap .n {
+  color: #e4ba77;
+  font-size: 10px;
+}
+.dsheet .cap .btn {
+  margin-left: auto;
+}
+.dsheet .body {
+  padding: 14px;
+}
+.orow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.orow .ol {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--ink-2);
+}
+.ochips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ochip {
+  padding: 8px 11px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  color: var(--ink);
+}
+.ochip.on {
+  background: var(--note);
+}
+.cerow-h {
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  color: var(--ink-2);
+  margin: 6px 0 8px;
+}
+.celist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 12px;
+  max-height: 220px;
+  overflow: auto;
+}
+.cerow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 8px;
+}
+.cerow.own {
+  background: var(--mint);
+}
+.cerow .cet {
+  flex: 0 0 auto;
+}
+.cerow .cei {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.cerow .cei b {
+  display: block;
+}
+.cerow .cei i {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--ink-2);
+}
+.cex {
+  padding: 6px 9px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.cex:hover {
+  background: var(--lo);
+}
+.cehint {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  padding: 10px;
+  border: 3px dashed var(--ink);
+  text-align: center;
+}
+.cesave {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+.loclock {
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.hint {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  margin-top: 10px;
+  line-height: 1.7;
+}
+
+@media (max-width: 720px) {
+  .where {
+    font-size: 22px;
+  }
+  .collactions {
+    width: 100%;
+  }
+}
+
+/* ---- Activity bar (UIL-008) -------------------------------------------------
+   Indeterminate on purpose: neither the sync nor the cascade can report real
+   progress (single server action, returns once), and a timer-driven bar that
+   pretends otherwise teaches her to distrust it. This says "working", nothing
+   more. Motion is suppressed under prefers-reduced-motion, where the striped
+   fill still reads as busy without moving. */
+.pbar {
+  position: relative;
+  height: 18px;
+  margin-top: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.pbar .pbfill {
+  position: absolute;
+  inset: 0;
+  /* Chunky pixel stripes rather than a gradient — same 16-bit vocabulary as .xp. */
+  background: repeating-linear-gradient(90deg, var(--lime) 0 10px, var(--panel-2) 10px 20px);
+  animation: pbslide 900ms linear infinite;
+}
+.pbar .pblabel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+@keyframes pbslide {
+  /* One stripe period, so the loop is seamless. */
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(20px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pbar .pbfill {
+    animation: none;
+  }
+}
+
+/* ---- Foldable band sections (UIL-018) ---------------------------------------
+   One contiguous appended block, NOT edits merged into the `.bandhead` rule up at
+   line ~286. Two branches inserting at the same anchor is what forced the special
+   merge discipline in an earlier round; appending keeps this diff conflict-free.
+   Equal specificity, later in the sheet, so these win where they overlap.
+
+   Nothing here touches `.bandhead`'s `position: sticky` / `top` / `z-index` — that
+   rule was already correct and stays the single place sticky is expressed. Nothing
+   here gives `.haulbar` a position either: that is UIL-019, not this fix. */
+.bandhead {
+  /* The whole header is now the fold toggle, so it is a <button>, which brings UA
+     chrome the <div> never had: its own border box on all four sides, centred
+     text, and its own font. `.bandhead` above already sets border-top/bottom. */
+  width: 100%;
+  border-left: 0;
+  border-right: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.bandhead:hover {
+  background: var(--hi);
+}
+.bandhead:focus-visible {
+  /* Inset so the ring is not clipped by the sticky header's own overflow context. */
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+/* The ▼/▶ marker. Fixed width so the band name does not shift as it flips. */
+.bandhead .fold {
+  flex: 0 0 auto;
+  width: 13px;
+  font-size: 9px;
+  color: var(--ink-2);
+}
+/* A folded band is a header and nothing else — its rows are not in the tree at all
+   (see BandSection). Flat, no panel-2 lift, so it reads as a closed drawer. */
+.bandhead.folded {
+  background: var(--panel);
+}
+.bandhead.folded:hover {
+  background: var(--hi);
+}
+.worktools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--panel-2);
+}
+.worktools .hk {
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.13em;
+}
+.worktools .btn {
+  padding: 5px 9px;
+  font-size: 10px;
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    2px 2px 0 rgba(60, 60, 59, 0.22);
+}
+@media (max-width: 720px) {
+  /* Three controls plus the label do not fit one line on a phone; let them wrap
+     rather than squeezing the labels to nothing. */
+  .worktools .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ---- Foldable collection cards (UIL-034) --------------------------------------
+   One contiguous appended block, same discipline as the UIL-018 block above: this
+   reuses `.worktools`/`.btn`/`.hk` as-is for the Collections page's bulk controls
+   rather than editing those rules, and adds only what a collection card's header
+   didn't already have — a dedicated fold toggle, since `.collhead` (unlike
+   `.bandhead`) holds other interactive controls and cannot become the button
+   itself. */
+.collfold {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  font-size: 9px;
+  color: var(--ink-2);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.collfold:hover {
+  background: var(--hi);
+}
+.collfold:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+/* A folded card is a header and nothing else — its grid is not in the tree at all
+   (see CollectionCard). `.collhead`'s own margin-bottom exists to separate it from
+   a body that is not there when folded, so drop it rather than leaving a gap of
+   empty space above the card's bottom edge. */
+.collcard.folded .collhead {
+  margin-bottom: 0;
+}
+
+/* ---- Pinned haul progress header (UIL-019) ----------------------------------
+   "The haul progress header scrolls out of view instead of staying pinned." It had
+   no `position` at all, so it scrolled away with the page while she worked down a
+   long list — losing the N/M count and the pips that tell her how far through the
+   stack she is.
+
+   Modelled on `.bandhead`, which already does this correctly, with one addition
+   `.bandhead` does not need: TWO sticky headers on one scroll axis collide. The
+   band heads stick at `top: 0` too, so a haul bar pinned at 0 would sit on top of
+   them and hide the fold controls #78 added. `--haulbar-h` is measured from the
+   real element (PlanScreen sets it, since the bar wraps and its height is not a
+   constant) and the band heads stick BELOW it. The fallback keeps the band heads
+   correct if the measurement has not landed yet. */
+.haulbar {
+  position: sticky;
+  top: 0;
+  /* Above `.bandhead` (3) so the bar wins the overlap during the moment a band head
+     is sliding under it. */
+  z-index: 6;
+}
+.bandgroup .bandhead {
+  top: var(--haulbar-h, 0px);
+}
+
+/* UIL-045 — the spotlight card is re-derived against current state, and when that
+   changes where the card goes, the panel says so.
+
+   Why it needs saying at all: the worklist's rows come from one cascade run that
+   never advanced between cards, so a card interacting with one she has ALREADY
+   shelved this haul shows a pocket the write will not use. She reads that row to
+   decide which physical pocket to use, so a silent correction produces a wrong
+   shelf that nothing ever contradicts. `.changedtag` names the old and the new
+   destination together, because "this changed" without the before-and-after reads
+   like a bug rather than the cascade doing its job.
+
+   Deliberately the `--note` amber rather than the error pink: nothing is wrong.
+   Stacks under `.doit`, matching `.movedtag`'s placement so the two read as the
+   same family of annotation. */
+.changedtag {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--note);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 1.7;
+  /* `min-width: 0` so a long "was … now …" wraps instead of widening the panel —
+     the UIL-007 failure, where an unshrinkable flex child blew the page sideways. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.changedtag b {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* No `.wy` inside `.changedtag` any more — the reason lives in the panel's own `.wy` below, in
+   sentence case. Kept as a guard: `.changedtag` carries `.u`, so anything nested that is prose rather
+   than a label must opt out of the uppercase or it arrives as three lines of shouting on a phone. */
+.changedtag .wy {
+  color: var(--ink-2);
+  font-size: 10px;
+  text-transform: none;
+}
+
+/* In-flight re-derivation. Additive only: the panel keeps showing the forecast
+   rather than blanking, because a labelled stale answer beats an empty one. */
+.checkingtag {
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The worklist rows below the spotlight are a FORECAST, not a promise (UIL-045):
+   they were all computed against pre-haul state. Only the card in the spotlight is
+   re-derived, so the list gets a standing caption rather than per-row hedging that
+   would make 685 rows unreadable. */
+.worktools .estimate {
+  flex-basis: 100%;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* ---- Draft-collection marker (UIL-038) ----------------------------------------
+   A collection the autosave path created but she hasn't finished naming/homing
+   yet must read as unfinished, not broken — she has reset her own database over
+   confusing app state before. Reuses `.cpill`'s existing pill shape rather than
+   inventing a second badge style; only the color and inline placement are new. */
+.collname .cpill.draft {
+  margin-top: 0;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.cpill.draft {
+  background: var(--note);
+  color: var(--ink);
+}
+/* UIL-061 — the cards of HERS a new line would relocate, each an explicit tick.
+
+   Why this exists rather than a count: the spotlight used to say "starts a new
+   line for X (3 same-colour cards so far)" while the write silently moved those
+   cards out of wherever they were. A number is not disclosure — she cannot check
+   a number against her binder. These rows name the card and where it is now.
+
+   Amber `--note`, not the error pink: nothing is wrong, she is being asked. Sits
+   directly above the Done button so it is the last thing read before the click. */
+.pulls {
+  margin-top: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--note);
+}
+.pulls .pullhead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-bottom: 2px solid var(--ink);
+}
+.pulls .pullhead b {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pulls .pullhead span {
+  /* Prose, so it opts out of the uppercase the `u` label above uses — three lines of
+     capitals on a phone is what UIL-045's badge got wrong. */
+  text-transform: none;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.pullrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  cursor: pointer;
+  /* `min-width: 0` + wrapping: a long binder · half · band label must wrap, not widen
+     the panel (the UIL-007 sideways-scroll failure). */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.pullrow:first-of-type {
+  border-top: 0;
+}
+.pullrow.on {
+  background: rgba(255, 255, 255, 0.45);
+}
+.pullrow input {
+  /* Big enough to hit while holding cards — the same reason the band header is the
+     control rather than a 20px caret. */
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: var(--ink);
+}
+.pullrow .pullnm {
+  font-size: 12px;
+  min-width: 0;
+}
+.pullrow .pullfrom {
+  font-size: 10px;
+  color: var(--ink-2);
+  min-width: 0;
+}
+.pullrow .pullwarn {
+  font-size: 9px;
+  padding: 1px 5px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--panel);
+}
+
+/* ---- Card search grid (UIL-039) ------------------------------------------------
+   Image-first per her standing design principle: filters above a grid of CardFace
+   tiles, not a list of names. Reuses `.panel`/`.orow`/`.ochips`/`.modetoggle`/
+   `.cgrid`/`.ccard`/`.cpill` as-is — only what those did not already cover (the
+   filter panel's own layout, and a tile becoming a toggle button) is new here. */
+.csfilters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+/* `.ccard` was a plain <div>; the search grid's tiles are click-to-select buttons,
+   so this resets the button chrome browsers add on top of `.ccard`'s own
+   border/background (already correct and unchanged). */
+.cgrid .ccard {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cgrid .ccard.picked {
+  background: var(--mint);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+/* ---- Foldable sub-groups within a band (UIL-075) -----------------------------
+   The finer level under UIL-018's band fold. Same discipline as that block: one
+   contiguous appended chunk rather than edits merged into the `.subhead` rule up
+   at line ~321, and every selector here scopes with `button.subhead` so the
+   Collections page's `<div class="subhead">` (a non-interactive label) is not
+   dragged along with it. The label itself is now inside `.sublabel` so this rule
+   set can style the header row without fighting `.subhead`'s existing padding.
+   Left indent 44px is preserved so the marker sits UNDER the `.bandhead`'s own
+   marker, giving a visible hierarchy at a glance. */
+button.subhead {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 44px;
+  border: 0;
+  border-bottom: 2px solid var(--lo);
+  background: var(--panel-2);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button.subhead:hover {
+  background: var(--hi);
+}
+button.subhead:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+button.subhead .fold {
+  flex: 0 0 auto;
+  width: 13px;
+  font-size: 9px;
+  color: var(--ink-2);
+}
+button.subhead .sublabel {
+  flex: 0 1 auto;
+}
+button.subhead .ct {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.13em;
+}
+/* Same visual as `.bandhead.folded` one level up — reads as a closed drawer, not
+   a lifted header. Folded rows are absent from the tree entirely (see BandSection),
+   so this is only decoration; the mount saving is real. */
+button.subhead.folded {
+  background: var(--panel);
+}
+button.subhead.folded:hover {
+  background: var(--hi);
+}
+
+/* ---- Wrapped chip labels start every line at the same x (UIL-070 part 2) --------
+   A <button>'s UA default is text-align: center, and nothing above overrides it for
+   `.ochip`. Single-line chips never showed it (a content-sized flex button has no
+   slack), but a JOIN A LINE candidate whose label wraps at phone width rendered its
+   second line centred — measured at 375px: line 1 starts at x=86.1 after the swatch,
+   line 2 at x=154.6, a 68.5px indent that made the swatch look misaligned with the
+   text. Appended rather than merged into either `.ochip` rule, same discipline as
+   the blocks above. */
+.ochip {
+  text-align: left;
+}
+
+/* ---- Move sheet header at phone width (UIL-070 part 2) --------------------------
+   `.dsheet .cap` is flex-wrap, so when "MOVE A SHELVED CARD" + the card name + Close
+   do not fit (they need ~350px; a 375px phone gives the header 319px), the LAST item
+   wraps — and that is the Close button, which landed on a second row under the card
+   name, right-aligned (header 82.8px tall, measured). Reflow at phone width so the
+   button keeps the top-right corner it has everywhere else and the card name takes
+   the second row under the title instead. Scoped to `.movecap`, which only
+   MoveOverlay renders: Collections, DecisionCard and Sync share `.dsheet .cap` and
+   are untouched. Desktop is unaffected (one row, 52.5px, at 1000 and 1440). */
+@media (max-width: 520px) {
+  .dsheet .cap.movecap .n {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* ---- A greyed placement chip (UIL-072) ------------------------------------------
+   The BACK HALF chip is disabled while no line is picked (see MovePanel). Same
+   appended-block discipline as above: nothing edits the two `.ochip` rules earlier
+   in the sheet; equal specificity, later, so these win only in the disabled state.
+   `.on` can coexist with `:disabled` — the Line screen opens the panel on the back
+   half by default (lib/line/move.ts `defaultMoveHalf`) — so the selected-but-dead
+   state keeps its outline while dropping the amber "live" fill. */
+.ochip:disabled {
+  cursor: not-allowed;
+  color: var(--ink-2);
+  border-color: var(--ink-2);
+  background: var(--panel-2);
+}
+.ochip:disabled:hover {
+  background: var(--panel-2);
+}
+.ochip.on:disabled {
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+
+/* ---- Card lightbox (UIL-036) — ported from design/prototype.html :196-213 ------------------------
+   A `zoomable` face invites the click; the lightbox is the whole viewport and the whole viewport is
+   the close target (cursor: zoom-out), unlike `.veil`'s careful-dismiss form sheets. z-index 80 sits
+   above the veils (40/50) and below the toast (90), as in the prototype. Appended as one contiguous
+   block, same discipline as the other late additions in this file. */
+.face.zoomable {
+  cursor: zoom-in;
+}
+.face.zoomable:hover,
+.face.zoomable:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--note),
+    2px 2px 0 rgba(60, 60, 59, 0.2);
+  outline: none;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(60, 60, 59, 0.82);
+  display: none;
+  z-index: 80;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.lightbox.on {
+  display: flex;
+}
+.lightbox .lbwrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+.lightbox .lbcard {
+  position: relative;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.4);
+  width: min(78vw, 360px);
+  aspect-ratio: 2.5 / 3.5;
+  overflow: hidden;
+}
+.lightbox .lbcard img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.lightbox .lbcard .load {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+.lightbox .lbcap {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 13px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  max-width: min(78vw, 360px);
+}
+.lightbox .lbcap .nm {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.lightbox .lbcap .no {
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  background: var(--hi);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.lightbox .lbhint {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--panel);
+  opacity: 0.75;
+}
+
+/* ---- Lines strip: order toggle + binder group headings (UIL-074) ----------------
+   Appended block, same discipline as the folds above. Reuses `.modetoggle`/`.modebtn`
+   (Collections' two-way control) for the order toggle. `.linetabs` is flex-wrap, so a
+   heading with `flex-basis: 100%` starts each binder's run on its own row; `.gend`
+   restores the right border on a run's last tab, which `.lt:last-child` alone only
+   gives the strip's final tab. */
+.viewmode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.viewmode .hk {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  color: var(--ink-2);
+}
+.linetabs .lgh {
+  /* UIL-074 part 2. Karvi: "the text for the binder sort is not super visible." As 9px --ink-2 text
+     sitting bare on the shell it read as a caption next to 11px ink-bordered tabs. Now an inverted
+     plate — the same ink-on-panel the active tab uses — spanning the row, so each binder's run of
+     tabs hangs from its own labelled bar (the plate's bottom edge meets the tabs' 3px ink top border). */
+  flex-basis: 100%;
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--panel);
+  background: var(--ink);
+}
+.linetabs .lgh:first-child {
+  margin-top: 0;
+}
+.linetabs .lt.gend {
+  border-right-width: 3px;
+}
+
+/* ---------- UIL-067: the decision card's Details disclosure ----------
+   Karvi: "too crowded … I need something simpler." The catalog statistics, the you-own list and the
+   alternates grid move behind this; the summary reads as one more ink-bordered row of the sheet. */
+.dmore {
+  margin-top: 4px;
+}
+.dmore > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 11px;
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.dmore > summary::-webkit-details-marker {
+  display: none;
+}
+.dmore > summary::before {
+  content: "▸ ";
+}
+.dmore[open] > summary::before {
+  content: "▾ ";
+}
+.dmore[open] > summary {
+  background: var(--ink);
+  color: var(--panel);
+}
+.dmore .dmorebody {
+  border: 3px solid var(--ink);
+  border-top: 0;
+  padding: 14px 13px 0;
+}
+.dprop.doutcome {
+  background: var(--panel);
+}
+.dprop .wishline {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+/* UIL-108: a stand-in's language, badged on its sigil (the one face every screen shows for it). Top-left,
+   ink on cream inverted, sized to fit the smallest face (34px) with the longest code ("ZH-TW"). */
+.face .fallback .lang {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 2px;
+  background: var(--ink);
+  color: var(--hi);
+  font-size: 7px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.face.l .fallback .lang {
+  font-size: 10px;
+  padding: 2px 3px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The line popup (UIL-117, mockup v3 docs/design/prototype-uil117-lines.html): one popup for every move into a back
+   half. Ported from the approved mockup's own rules; `lp-` so nothing here reaches another screen's classes.
+   --------------------------------------------------------------------------------------------------------------- */
+.lp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  overflow-y: auto;
+  padding: 24px 10px;
+  background: rgba(60, 60, 59, 0.45);
+}
+.lp-pop {
+  width: min(720px, calc(100vw - 20px));
+  padding: 0;
+}
+.lp-cap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--panel);
+  flex-wrap: wrap;
+}
+.lp-cap .lp-t {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.lp-cap .lp-n {
+  font-size: 10px;
+  color: var(--lo);
+}
+.lp-cap .lp-x {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 5px 9px;
+  border: 2px solid var(--panel);
+  color: var(--panel);
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.lp-body {
+  padding: 16px;
+}
+.lp-lbl {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin: 14px 0 8px;
+}
+.lp-strip {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--panel-2);
+  border: 3px solid var(--ink);
+  padding: 14px 10px;
+}
+.lp-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 130px;
+  text-align: center;
+  padding: 4px 6px;
+}
+.lp-slot .lp-stage {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+.lp-slot .lp-nm {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.lp-slot .lp-no {
+  font-size: 9px;
+  color: var(--ink-2);
+}
+/* The arriving card, ringed so she sees it land among the others (UX review of #385). */
+.lp-slot.lp-in .face {
+  box-shadow:
+    0 0 0 4px var(--note),
+    2px 2px 0 rgba(60, 60, 59, 0.2);
+}
+/* The same box as a large face (.face.l), so a stage with no card lines up with the rest. */
+.lp-empty {
+  width: 104px;
+  height: 145px;
+  box-sizing: border-box;
+  border: 3px dashed var(--ink-2);
+  background: var(--panel);
+}
+.lp-arrow {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  color: var(--ink-2);
+  padding: 0 2px;
+  margin-top: 34px;
+}
+.lp-src {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.lp-seg {
+  white-space: nowrap;
+}
+.lp-src.lp-haul {
+  background: var(--mint);
+}
+.lp-src.lp-binder {
+  background: var(--hi);
+}
+.lp-src.lp-want {
+  background: var(--panel);
+  border-style: dashed;
+  color: var(--ink-2);
+}
+.lp-pull {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+  cursor: pointer;
+}
+.lp-pull input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--ink);
+}
+.lp-moves {
+  border: 3px solid var(--ink);
+  background: var(--hi);
+}
+.lp-mrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-bottom: 2px solid var(--lo);
+  font-size: 11px;
+}
+.lp-mrow:last-child {
+  border-bottom: 0;
+}
+.lp-verb {
+  width: 84px;
+  flex: 0 0 auto;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.lp-where {
+  color: var(--ink-2);
+  font-size: 10px;
+}
+.lp-mrow.lp-muted {
+  color: var(--ink-2);
+}
+.lp-also {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--note);
+  border: 3px solid var(--ink);
+  font-size: 11px;
+}
+.lp-also b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.lp-minigrid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+/* UIL-121 (UX): a long spare-card list is capped and scrolls, so the popup's buttons stay in reach. */
+.lp-minigrid.lp-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+/* UIL-121 A2c (UX): Lines' "Choose" shows the whole line at a glance above its choices. */
+.lp-stagestrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.lp-stagestrip li {
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+}
+.lp-stagestrip li.here {
+  background: var(--panel-2);
+}
+.lp-stagestrip li.open {
+  border-style: dashed;
+}
+.lp-find {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 12px;
+}
+.lp-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.lp-note {
+  font-size: 10px;
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+/* UIL-096's warning, first (UX review of #441): the line with room for this card, above everything else. */
+.lp-room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: var(--note);
+  border: 3px solid var(--ink);
+  font-size: 11px;
+}
+.lp-room span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+/* On a phone the tile's and the note's button sit under the text, full width (UX review of #441). */
+@media (max-width: 420px) {
+  .lp-mini {
+    flex-wrap: wrap;
+  }
+  .lp-mini .btn,
+  .lp-room .btn {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+.lp-error {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  background: #ffd9df;
+  font-size: 11px;
+}
+.lp-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  /* A popup with stage questions runs past the screen: Confirm stays in reach (UX on #429). */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--panel);
+  border-top: 2px solid var(--ink);
+}
+.lp-foot .lp-sum {
+  font-size: 10px;
+  color: var(--ink-2);
+  flex: 1;
+  min-width: 200px;
+}
+.lp-cap .chip {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  vertical-align: -2px;
+}
+.lp-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lp-band {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.lp-band .chip {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+.lp-band.on {
+  background: var(--note);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+/* UIL-117 PR 3 · v3 section 5: two cards for one slot, and the two-option choices (replace; UIL-069 colour). */
+.lp-slot.lp-two {
+  width: 240px;
+}
+.lp-pair {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.lp-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.lp-side.lp-in .face {
+  box-shadow:
+    0 0 0 4px var(--note),
+    2px 2px 0 rgba(60, 60, 59, 0.2);
+}
+.lp-side.lp-out .face {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.lp-choice {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.lp-opt {
+  flex: 1;
+  min-width: 220px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  padding: 10px;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.lp-opt.on {
+  background: var(--note);
+}
+.lp-opt b {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+}
+.lp-opt span {
+  font-size: 10px;
+  color: var(--ink-2);
+}
+.lp-hint {
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+/* UIL-121: her choice for each unfilled stage and a short line's third pocket (StageChoice.tsx). */
+.lp-stagechoice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+}
+/* One PICKED look for every decision (note fill + inset ink ring); an OPEN panel is its own cue (UX on #429). */
+.lp-stagechoice .btn.picked,
+.lp-stagechoice .lp-opt.picked {
+  background: var(--note);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.lp-stagechoice .btn[aria-expanded="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lp-suggested {
+  margin-top: 6px;
+}
+.lp-suggested .btn {
+  margin-left: auto;
+}
+.lp-pick {
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lp-pick.on {
+  background: var(--note);
+}
+.lp-tag {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  font-size: 9px;
+}
+.lp-standin {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lp-sugg {
+  margin-left: 6px;
+  padding: 0 5px;
+  line-height: 1.3;
+  border: 2px solid var(--ink);
+  background: var(--mint);
+  font-size: 8px;
+}
+.lp-dest {
+  margin-top: 4px;
+}
+.lp-colour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 4px;
+  font-size: 11px;
+}
+.lp-colour .chip {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+/* The Move sheet: a card in a line says which line a move leaves one short (UIL-061, QA on #394). */
+.moveleaves {
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 2px solid var(--ink);
+  background: var(--note);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+/* "Replace this card" (UIL-117 PR 3): pick one of her copies, image first (her visual-search rule). */
+.rp-hint {
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-bottom: 12px;
+}
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.rp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.rp-card:hover:not(:disabled) {
+  background: var(--note);
+}
+.rp-nm {
+  font-size: 10px;
+  font-weight: 700;
+}
+.rp-no {
+  font-size: 9px;
+  color: var(--ink-2);
+}
+.rp-where {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+/* v3: the strip wraps on a phone, so its arrows would point past the edge; Confirm stays in reach. */
+@media (max-width: 640px) {
+  .lp-arrow {
+    display: none;
+  }
+  /* A replace keeps the line on ONE row that scrolls sideways, so Keep / Swap stays near the top (UX, #391). */
+  .lp-strip.lp-scroll {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .lp-strip.lp-scroll > .lp-slot {
+    flex: 0 0 auto;
+  }
+  .lp-foot {
+    position: sticky;
+    bottom: 0;
+    margin: 16px -16px -16px;
+    padding: 8px 12px;
+    gap: 6px 8px;
+    background: var(--panel);
+    border-top: 3px solid var(--ink);
+  }
+  /* A full-width line above the buttons, so Cancel and Confirm share one row (UX nit on #385: ~140px bar). */
+  .lp-foot .lp-sum {
+    flex-basis: 100%;
+    min-width: 0;
+    font-size: 9px;
+  }
+  .lp-foot .btn {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .lp-foot .btn-primary {
+    margin-left: auto;
+  }
+}
+
+/* ---------- deployment banner (UIL-129) ----------
+   Every deployment but Production: a strip above everything, the sign-in screen included. Not sticky, so it
+   never competes with the sticky haul bar or band heads, which both pin at `top: 0`. */
+.deploy-banner {
+  padding: 5px 14px;
+  border-bottom: 3px solid var(--note);
+  background: var(--ink);
+  color: var(--note);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+
+/* ---------- first-run tutorial (UIL-128) ----------
+   A step card, not a modal: the page stays usable under it. Bottom-right on a wide screen; on a phone it spans
+   the width and sits above Sign out (fixed bottom-left, z 20) so neither covers the other. Under every veil,
+   popup and lightbox (z 50+), so anything opened over the tour sits on top of it.
+   While it is open the root carries `tour-open` and `--tour-h` (the dock's measured height, Tutorial.tsx), and
+   `.app`'s bottom padding grows to clear it, so every page's last control can scroll out from under the card
+   (the UX Dev's review: Sync's Apply at 375). Never less than the frame's own padding. */
+.tour-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 30;
+  width: min(380px, calc(100vw - 28px));
+  display: flex;
+  justify-content: flex-end;
+  /* Only the card or the pill takes taps; the dock's empty width beside the pill must not (the UX Dev's
+     re-check: at 375 it swallowed "Leave for later"). */
+  pointer-events: none;
+}
+.tour-dock > * {
+  pointer-events: auto;
+}
+html.tour-open .app {
+  padding-bottom: max(90px, calc(var(--tour-h, 0px) + 14px + 24px));
+}
+.tour {
+  width: 100%;
+  padding: 14px 16px;
+}
+.tour:focus {
+  outline: none;
+}
+.tour:focus-visible,
+.tour-pill:focus-visible {
+  outline: 3px solid var(--note);
+  outline-offset: 2px;
+}
+.tour-count {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.tour-title {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+.tour-body {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  margin-bottom: 12px;
+}
+.tour-lead {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* Tighter than a page button, so Hide, Back, Skip tour and Next share one row at 375. */
+.tour-actions .btn {
+  padding: 7px 10px;
+}
+.tour-actions .tour-hide {
+  margin-right: auto;
+}
+/* Hidden, on a wide screen the pill moves bottom-left, above Sign out and over the scrolling list, off the
+   sticky spotlight's bottom row (the UX Dev's 1280x720 measurement: its corner sat on "Leave for later"). */
+.tour-dock.is-hidden {
+  left: 14px;
+  right: auto;
+  bottom: 60px;
+  justify-content: flex-start;
+}
+.tour-pill {
+  font-size: 11px;
+  box-shadow: 5px 5px 0 rgba(60, 60, 59, 0.2);
+}
+.tab.tour-target {
+  outline: 3px solid var(--note);
+  outline-offset: 2px;
+  animation: tour-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  50% {
+    outline-color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab.tour-target {
+    animation: none;
+  }
+}
+/* The phone frame (`.app` padding 120px from 720px down): the dock spans the width above Sign out. */
+@media (max-width: 720px) {
+  .tour-dock,
+  .tour-dock.is-hidden {
+    left: 10px;
+    right: 10px;
+    bottom: 64px;
+    width: auto;
+    justify-content: flex-end;
+  }
+  html.tour-open .app {
+    padding-bottom: max(120px, calc(var(--tour-h, 0px) + 64px + 24px));
+  }
+}
+
+/* UIL-130: a bulk box row in Settings. Three buttons beside a long name left the name a sliver at 375px; its name and
+   load keep the room they need, and the buttons wrap under them on a phone. */
+.binderrow.bulkrow {
+  flex-wrap: wrap;
+}
+.binderrow.bulkrow > .bx {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* UIL-130 (QA's pass on #450): a spare card's box picker sits under its sentence, full width. Each box is at least
+   140px wide (one per row on a phone narrower than 360px) and 40px tall, so a long box name never wraps to a column
+   of words. */
+.lp-returns .lp-mrow {
+  flex-wrap: wrap;
+}
+.lp-returns .lp-mrow > .lp-bands {
+  flex: 1 1 100%;
+  margin-bottom: 0;
+}
+.lp-returns .lp-band {
+  flex: 1 1 140px;
+  min-height: 40px;
+}
+@media (max-width: 359px) {
+  .lp-returns .lp-band {
+    flex-basis: 100%;
+  }
+}
+
+/* Tap targets of at least 40px (UIL-130, QA's pass on #450; the Senior BA's follow-up): every binder and box row's
+   buttons, every chip in the popups (bands, boxes, "Add anyway"), and the line popup's footer buttons, whose phone
+   padding (below) would otherwise leave Cancel and "Put it here anyway" at 39px. */
+.editcollbtn,
+.lp-band,
+.lp-foot .btn {
+  min-height: 40px;
+}
+/* …and at least 40px wide: a row's ✕ (a binder's or a box's) is an editcollbtn of one glyph (QA on #464: 33px). */
+.editcollbtn {
+  min-width: 40px;
+}
+
+/* 0037 (Karvi, 2026-10-01: "Users should always be able to override all rules"): a full box can be picked anyway, and a
+   specialty card shelved without a collection. The controls she taps for it are at least 40px tall: the Move sheet's
+   box chips (a full one is no longer disabled), the spotlight's collection chips with "Shelve without a collection",
+   and its "Pick a box…". The popups' "Add anyway" chips are `.lp-band`s, sized by the two rules above. A returning
+   card's warning takes the full width under its box chips. */
+.boxchips .ochip,
+.collchips .ochip,
+.spot .boxfull .btn {
+  min-height: 40px;
+}
+.spot .boxfull {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lp-returns .lp-mrow > .lp-error,
+.lp-returns .lp-mrow > .lp-note {
+  flex: 1 1 100%;
+}
+
+/* "Pick another" as a place to browse (PrintingShop): the Collections search grid's tiles, art large, with a find
+   box, a colour filter and a sort above. The grid is capped and scrolls, so the popup's buttons stay in reach. */
+.lp-shop {
+  margin-top: 8px;
+}
+.lp-shopbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lp-shopbar .lp-find {
+  flex: 1 1 180px;
+  width: auto;
+  margin-top: 0;
+}
+.lp-shopgrid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  margin-top: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+  align-content: start;
+}
+.lp-shopcard .cn {
+  font-size: 11px;
+}
+.lp-shopcard .cno {
+  font-size: 9px;
+}
+.lp-price {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.lp-shopcard .btn {
+  margin-top: auto;
+  width: 100%;
+}
+
+/* ---------- binder browser (approved mockup, 2026-11-29) ----------
+   Band rail + one body that is either LIST (sticky band sections) or PAGES (3×3 spreads); the spine ribbon
+   above both is the shared navigator. Page · pocket is computed from her sort, never stored. */
+.bb-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.bb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+}
+.bb-tabs button {
+  padding: 10px 14px;
+  min-height: 40px;
+  border: 0;
+  border-right: 3px solid var(--ink);
+  background: var(--panel-2);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+.bb-tabs button.on {
+  background: var(--ink);
+  color: var(--panel);
+}
+.bb-head {
+  padding: 0;
+}
+.bb-meta {
+  padding: 8px 12px;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  border-bottom: 3px solid var(--ink);
+}
+.bb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.bb-search {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  min-width: 0;
+}
+.bb-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+.bb-search input:focus {
+  outline: 0;
+}
+.bb-search:focus-within {
+  outline: 3px solid var(--note);
+  outline-offset: 2px;
+}
+.bb-search .ct {
+  padding: 0 10px;
+  font-size: 10px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.bb-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+.bb-sort select {
+  border: 3px solid var(--ink);
+  background: var(--panel-2);
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink);
+  min-height: 40px;
+}
+.bb-spine {
+  padding: 8px 12px 12px;
+  border-top: 3px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bb-spine .lbl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bb-ribbon {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding-bottom: 9px;
+}
+.bb-pg {
+  flex: 1 0 9px;
+  min-width: 9px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+}
+.bb-pg.bb-split {
+  margin-left: 8px;
+}
+.bb-pg.bb-overp {
+  border-style: dashed;
+  border-color: #b3261e;
+}
+.bb-pg.bb-cur {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--note);
+}
+.bb-pg.bb-hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--ink);
+}
+.bb-body {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.bb-rail {
+  padding: 0;
+  position: sticky;
+  top: 10px;
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+}
+.bb-rail h3 {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  padding: 8px 10px;
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.bb-cap {
+  display: flex;
+  height: 10px;
+  border: 2px solid var(--ink);
+  margin: 8px 10px 2px;
+  background: var(--hi);
+}
+.bb-cap i {
+  display: block;
+  height: 100%;
+}
+.bb-capk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 2px 10px 8px;
+  font-size: 9px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-capk b {
+  font-weight: 400;
+  color: var(--ink);
+}
+.bb-over {
+  margin: 0 10px 8px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: #fbd8cc;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.bb-bandbtn {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  min-height: 40px;
+  border: 0;
+  border-top: 2px solid var(--panel-2);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.bb-bandbtn:hover {
+  background: var(--hi);
+}
+.bb-bandbtn .nm {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.bb-bandbtn .ct {
+  font-size: 10px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.bb-bandbtn .pp {
+  grid-column: 2 / 4;
+  font-size: 9px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-bandbtn.bb-nil {
+  opacity: 0.6;
+}
+.bb-main {
+  padding: 0;
+  min-width: 0;
+}
+.bb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--panel-2);
+  align-items: center;
+}
+.bb-filters .hint {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-half {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 9px 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bb-half span:last-child {
+  color: var(--lo);
+  font-size: 9px;
+  align-self: center;
+}
+.bb-bandsec {
+  scroll-margin-top: 10px;
+}
+.bb-bandhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 3px solid var(--ink);
+  border-top: 3px solid var(--ink);
+  background: var(--panel-2);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.bb-bandhead .nm {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bb-bandhead .ct {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+.bb-row {
+  display: grid;
+  grid-template-columns: 62px 44px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--panel-2);
+  min-height: 44px;
+}
+.bb-row:hover {
+  background: var(--hi);
+}
+.bb-row .pos {
+  font-size: 10px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.bb-row .pos.bb-over {
+  color: #b3261e;
+}
+.bb-row .nm {
+  font-size: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bb-row .nm small {
+  font-size: 9px;
+  color: var(--ink-2);
+  margin-left: 6px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bb-row .tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.bb-row .acts {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.bb-row .face.s {
+  width: 40px;
+  height: 56px;
+}
+.bb-row .noface {
+  width: 40px;
+  height: 56px;
+  border: 2px dashed var(--dead);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dead);
+  font-size: 12px;
+}
+.bb-tag {
+  font-size: 9px;
+  padding: 1px 5px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.bb-tag.bb-holo {
+  background: var(--mint);
+}
+.bb-tag.bb-rev {
+  background: #d9e8f5;
+}
+.bb-tag.bb-wish {
+  background: var(--note);
+}
+.bb-tag.bb-overt {
+  background: #fbd8cc;
+}
+.bb-row.bb-mark {
+  background: var(--note);
+}
+.bb-row.bb-line {
+  background: var(--panel);
+  grid-template-columns: 62px 44px minmax(0, 1fr) auto;
+  border-bottom: 2px dashed var(--lo);
+  min-height: 32px;
+}
+.bb-row.bb-line .nm {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-row.bb-slot .nm {
+  padding-left: 14px;
+  position: relative;
+}
+.bb-row.bb-slot .nm::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 8px;
+  border-top: 2px solid var(--ink-3);
+}
+.bb-row.bb-gap {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(254, 223, 79, 0.25) 6px 12px
+  );
+}
+.bb-row.bb-gap .nm,
+.bb-row.bb-blk .nm {
+  color: var(--ink-2);
+}
+.bb-row.bb-blk {
+  background-image: repeating-conic-gradient(rgba(60, 60, 59, 0.1) 0% 25%, transparent 0% 50%);
+  background-size: 6px 6px;
+}
+.bb-status {
+  font-size: 9px;
+  padding: 1px 5px;
+  border: 2px solid var(--ink);
+  text-transform: uppercase;
+  background: var(--panel);
+}
+.bb-status.bb-open {
+  background: var(--lime);
+}
+.bb-status.bb-complete {
+  background: var(--mint);
+}
+.bb-addrow {
+  display: flex;
+  padding: 7px 12px 10px 128px;
+  border-bottom: 2px solid var(--panel-2);
+}
+.bb-addbtn {
+  padding: 7px 10px;
+  min-height: 40px;
+  border: 3px dashed var(--ink-3);
+  font: inherit;
+  font-size: 10px;
+  color: var(--ink-2);
+  background: transparent;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.bb-addbtn:hover {
+  background: var(--hi);
+  color: var(--ink);
+  border-style: solid;
+}
+.bb-empty {
+  padding: 14px 12px 14px 128px;
+  font-size: 10px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-pages {
+  padding: 12px;
+}
+.bb-pnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.bb-pnav .where {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bb-pnav .sub {
+  font-size: 9px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 880px;
+}
+.bb-page {
+  border: 3px solid var(--ink);
+  background: var(--hi);
+  padding: 8px;
+  box-shadow: 4px 4px 0 rgba(60, 60, 59, 0.2);
+}
+.bb-page .ph {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 9px;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bb-page.bb-overp {
+  border-style: dashed;
+  border-color: #b3261e;
+}
+.bb-grid9 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.bb-pk {
+  aspect-ratio: 63 / 88;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5px;
+  position: relative;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  overflow: hidden;
+}
+.bb-pk .bstrip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  border-bottom: 2px solid var(--ink);
+}
+.bb-pk .n {
+  font-size: 12px;
+  line-height: 1.15;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.bb-pk .s {
+  font-size: 9px;
+  color: var(--ink-2);
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.bb-pk.bb-free {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--dead);
+  cursor: default;
+}
+.bb-pk.bb-free .n {
+  color: var(--dead);
+  font-size: 9px;
+}
+.bb-pk.bb-gap {
+  background: repeating-linear-gradient(-45deg, var(--hi) 0 6px, rgba(254, 223, 79, 0.45) 6px 12px);
+  border-style: dashed;
+  cursor: default;
+}
+.bb-pk.bb-blk {
+  background-image: repeating-conic-gradient(rgba(60, 60, 59, 0.18) 0% 25%, transparent 0% 50%);
+  background-size: 6px 6px;
+  cursor: default;
+}
+.bb-pk.bb-hit {
+  outline: 4px solid var(--note);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+.bb-pk.bb-dim {
+  opacity: 0.35;
+}
+.bb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 9px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bb-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.bb-warn {
+  border: 3px solid var(--ink);
+  background: #fbd8cc;
+  padding: 8px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+.bb-dest {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 8px 10px;
+  border: 2px dashed var(--ink-3);
+  background: var(--panel);
+  text-transform: uppercase;
+}
+@media (max-width: 860px) {
+  .bb-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bb-rail {
+    position: static;
+    max-height: none;
+  }
+  .bb-rail .bands {
+    display: flex;
+    overflow-x: auto;
+  }
+  .bb-bandbtn {
+    grid-template-columns: 16px auto;
+    min-width: 118px;
+    border-top: 0;
+    border-right: 2px solid var(--panel-2);
+  }
+  .bb-bandbtn .pp {
+    display: none;
+  }
+  .bb-row {
+    grid-template-columns: 44px 40px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .bb-row .pos {
+    font-size: 9px;
+  }
+  .bb-row .tags {
+    grid-column: 3;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+  .bb-row .acts {
+    grid-column: 4;
+    grid-row: 1 / 3;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bb-row.bb-line {
+    grid-template-columns: 44px 40px minmax(0, 1fr) auto;
+  }
+  .bb-row .face.s,
+  .bb-row .noface {
+    width: 36px;
+    height: 50px;
+  }
+  .bb-addrow,
+  .bb-empty {
+    padding-left: 102px;
+  }
+}
+@media (max-width: 560px) {
+  .bb-spread {
+    grid-template-columns: 1fr;
+  }
+  .bb-row .acts {
+    grid-column: 3 / 5;
+    grid-row: 3;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  .bb-row .tags {
+    grid-column: 3 / 5;
+  }
+  .bb-row {
+    grid-template-columns: 40px 40px minmax(0, 1fr);
+  }
+  .bb-row.bb-line {
+    grid-template-columns: 40px 40px minmax(0, 1fr) auto;
+  }
+  .bb-addrow,
+  .bb-empty {
+    padding-left: 12px;
+  }
+}
+
+/* ---- Haul Plan grouped by location (issue #492) --------------------------------
+   The "Group by" toggle sits in the worklist tools; by location, each place (front
+   half, back half, bulk, specialty) gets a plain heading above its bands. The heading
+   is not sticky: the band heads already stick under the haul bar, and a second sticky
+   layer would cover them. */
+.worktools .segbar.groupby {
+  margin-left: 0;
+  border-width: 2px;
+}
+.worktools .segbar.groupby .seg {
+  padding: 5px 9px;
+  font-size: 10px;
+}
+.worktools .segbar.groupby .seg + .seg {
+  border-left-width: 2px;
+}
+.placehead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px 6px;
+  border-top: 3px solid var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+.placegroup:first-child .placehead {
+  border-top: 0;
+}
+.placehead .nm {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+.placehead .ct {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.1em;
 }
