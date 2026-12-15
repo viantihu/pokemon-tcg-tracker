@@ -187,3 +187,38 @@ describe("the shortfall, and her words for it", () => {
     );
   });
 });
+
+describe("a swap pays for its pocket with the one it frees (#504)", () => {
+  const normalNow: CopyPlace = { role: "shelved", binder_id: "b", binder_half: "front" };
+  const holoNow: CopyPlace = { role: "haul", binder_id: null, binder_half: null };
+  const swap = [
+    move("holo", shelf("b", "front")),
+    move("normal", { role: "bulk", binder_id: null, binder_half: null, color_band: null }),
+  ];
+  const copies = new Map<string, CopyPlace>([
+    ["holo", holoNow],
+    ["normal", normalNow],
+  ]);
+
+  it("a full section takes the holo because the normal leaves it", () => {
+    expect(sectionShortfalls(swap, copies, rooms(["b", "front", 0]))).toEqual([]);
+  });
+
+  it("without the departing copy known, the holo still counts and the full section refuses", () => {
+    const only = new Map<string, CopyPlace>([["holo", holoNow]]);
+    expect(sectionShortfalls(swap, only, rooms(["b", "front", 0]))).toHaveLength(1);
+  });
+
+  it("a normal leaving a DIFFERENT section frees nothing here", () => {
+    const elsewhere = new Map<string, CopyPlace>([
+      ["holo", holoNow],
+      ["normal", { role: "shelved", binder_id: "b", binder_half: "back" }],
+    ]);
+    expect(sectionShortfalls(swap, elsewhere, rooms(["b", "front", 0]))).toHaveLength(1);
+  });
+
+  it("a card that stays in its section frees nothing", () => {
+    const stay = [move("normal", { color_band: "blue" })];
+    expect(sectionDemand(stay, copies).size).toBe(0);
+  });
+});

@@ -170,6 +170,11 @@ export interface CommitInput {
    * draft id. Recorded on the card's decision and declared on the write.
    */
   withoutCollection?: Record<string, true>;
+  /**
+   * The bulk box she picked for the copy a swap displaces (#504), keyed by draft id. Absent: the box the plan names
+   * (her default with room). A full or foreign box is refused by the database, in her words.
+   */
+  displacedTo?: Record<string, string>;
   /** The audit text for an override that stands for a line-popup Keep (UIL-117), keyed by draft id. */
   overrideReasons?: Record<string, string>;
 }
@@ -363,6 +368,8 @@ export async function commitCardPlacement(
      * `collectionChoice`: a stale pick is refused either way. Ignored for an override, as `collectionChoice` is.
      */
     noCollection?: boolean | null;
+    /** The bulk box she picked for the copy this card swaps out (#504). Ignored for any card that is not a swap. */
+    displacedBoxId?: string | null;
     /**
      * Her choice in the line popup (UIL-117), REQUIRED for a card whose placement is in a line or that could
      * replace a card in one, unless she moved it instead (`override`). Start and join are written by the ONE line
@@ -537,6 +544,10 @@ export async function commitCardPlacement(
         ? { [input.card.id]: input.collectionChoice }
         : undefined,
     withoutCollection: withoutCollection ? { [input.card.id]: true } : undefined,
+    displacedTo:
+      input.displacedBoxId && !override && planned[0]?.result.swap
+        ? { [input.card.id]: input.displacedBoxId }
+        : undefined,
   });
   assertPlacementBandsConfigured(payload, pc);
   assertPlacementBindersConfigured(payload, pc);
@@ -826,7 +837,7 @@ export function buildHaulCommitPayload(
     // (above). The cascade no longer starts, fills or swaps a line on its own; a line card here would mean the screen
     // and the server disagree about it, so it is refused, never written.
     if (isLineCard(p.result)) throw new Error(LINE_CHOICE.missing);
-    const copyId = writeCard(ops, p, pc, counts);
+    const copyId = writeCard(ops, p, pc, counts, input.displacedTo?.[p.incomingId]);
     // UIL-053: the card goes on the list of the collection she picked, in the same transaction as its
     // placement, so it is never in the binder and on no list.
     const picked = p.result.collectionPick?.collections.find(
@@ -872,7 +883,14 @@ export function buildHaulCommitPayload(
  * that is NOT headed into a line reaches here (`buildHaulCommitPayload` refuses one): a line is written by her line
  * choice alone (UIL-117), so the cascade's own line writes (fill a slot, start a line, a swap inside a line) are gone.
  */
-function writeCard(ops: WriteOp[], p: PlannedCard, pc: PlanContext, counts: CommitCounts): string {
+function writeCard(
+  ops: WriteOp[],
+  p: PlannedCard,
+  pc: PlanContext,
+  counts: CommitCounts,
+  /** The bulk box she picked for the copy a swap displaces (absent: the box the plan names, if any). */
+  displacedBoxId?: string,
+): string {
   const { result } = p;
 
   // Placement columns. An upgrade inherits the displaced copy's role wholesale (system-design §3).
@@ -899,7 +917,7 @@ function writeCard(ops: WriteOp[], p: PlannedCard, pc: PlanContext, counts: Comm
   if (swap) {
     // The displaced normal copy goes to the bulk box the plan names (one with room; none, and the database refuses).
     const out = pc.copyRowById.get(swap.displacedCopyId);
-    const box = routeBox;
+    const box = displacedBoxId ?? routeBox;
     if (out) {
       ops.push({
         op: "update_copy",
