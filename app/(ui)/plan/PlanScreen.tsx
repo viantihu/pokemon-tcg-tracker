@@ -1414,6 +1414,7 @@ export function PlanScreen({
           }
           advance={advance}
           onReset={resetAll}
+          onSay={setError}
           onNotMine={notMine}
           onLeaveForLater={leaveForLater}
           onRematch={(item) => setRematching(item.incomingId)}
@@ -1724,6 +1725,8 @@ function PlanView(props: {
   onPickCollection: (draftId: string, collectionId: string) => void;
   advance: () => void;
   onReset: () => void;
+  /** Say something in the page's alert bar (#504: a row's Done that cannot shelve says why). */
+  onSay: (message: string) => void;
   /** "Not mine" from the spotlight (UIL-114): deletes the copy, then the plan re-routes around it. */
   onNotMine: (item: PlanItem) => void;
   /** "Leave for later" from the spotlight (UIL-114): off this plan, still waiting, nothing deleted. */
@@ -1774,6 +1777,7 @@ function PlanView(props: {
     onPickCollection,
     advance,
     onReset,
+    onSay,
     onNotMine,
     onLeaveForLater,
     onRematch,
@@ -2064,8 +2068,14 @@ function PlanView(props: {
                 it.lineProposal && !overrides[it.incomingId]
                   ? onOpenLine(it) // ticked only when she confirms in the popup (the UX Dev's guard)
                   : (it.collectionPick || it.boxesFull) && !overrides[it.incomingId]
-                    ? // 0037: every box full is hers to decide there too (Pick a box…).
-                      selectFromList(flatIndex.get(it.incomingId) ?? cur)
+                    ? // Decided in the spotlight: take her there AND say why this Done did not shelve it (#504: it
+                      // used to just move the cursor, which read as a dead button).
+                      (selectFromList(flatIndex.get(it.incomingId) ?? cur),
+                      onSay(
+                        it.boxesFull
+                          ? "Every bulk box is full, so this card can't be shelved yet. Raise a box's limit or add a box in Settings, or move it somewhere else."
+                          : "Pick which collection this card belongs to (or shelve it without one) first.",
+                      ))
                     : void shelveCard(it)
               }
               onOpenLine={onOpenLine}
