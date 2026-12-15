@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+# Deploy's `acceptance` job writes this vitest JSON report into the workspace root to
+# prove the suite really ran; a local run of the same command leaves one behind too.
+acceptance-report.json
 
 # next.js
 /.next/
@@ -49,3 +52,8 @@ next-env.d.ts
 # Supabase CLI local artifacts
 supabase/.temp/
 supabase/.branches/
+
+# Claude Code local scratch — per-machine settings and agent worktrees (full checkouts with
+# their own build output). Shared .claude config (if any) can be force-added past these.
+.claude/settings.local.json
+.claude/worktrees/
