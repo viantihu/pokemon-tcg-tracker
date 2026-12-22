@@ -36,10 +36,24 @@ export type DexRow = Record<DexColumn, string>;
  */
 export interface ResolvedDexId {
   locale: Locale;
+  /**
+   * The set code exactly as her export wrote it (`jpn_` stripped) — NOT namespaced and NOT alias-mapped.
+   *
+   * The alias table is keyed `(locale, dex_code)` on this raw code (`resolveSetId` looks up
+   * `${locale}:${rawCode}`), so anything that LEARNS an alias has to carry it. Without it the
+   * name-resolution path keyed a learned Japanese alias on the namespaced id (`ja:sv9`), which
+   * `resolveSetId` never looks up — so the alias was written and then never read (UIL-086).
+   */
+  rawCode: string;
   /** Best-guess TCGdex set id: alias-mapped when known, else the raw Dex code. */
   setId: string;
   /** True when `setId` came from the verified alias table, not a passthrough. */
   aliased: boolean;
+  /**
+   * True when that alias is one her own matches taught (`set_alias`), not the curated seed. A learned alias can be
+   * wrong — one match generalised to a whole set — so a card found through it must carry the row's name.
+   */
+  learned?: boolean;
   /** localId candidates to try in order (as-is, zero-padded, stripped). */
   localIdCandidates: string[];
 }
