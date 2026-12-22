@@ -30,7 +30,7 @@ import {
   seedHaulRows,
 } from "../support/pglite-rpc";
 import { pgliteClient } from "../support/pglite-client";
-import { CHARMANDER_SV03_026 } from "../engine/fixtures";
+import { CHARMANDER_SV03_026, VAPOREON_SV035_134 } from "../engine/fixtures";
 
 const GEN = "b0000000-0000-4000-8000-000000000201";
 const GEN2 = "b0000000-0000-4000-8000-000000000202";
@@ -245,6 +245,60 @@ describe("the Haul Plan: her Move on a card waiting in her haul", () => {
     await asOwner(db);
     await commitCardPlacement(pgliteClient(db), { card: waiting(), override: front() });
     expect(await placeOf(C(2))).toMatchObject({ role: "shelved", binder: GEN, half: "front" });
+  });
+});
+
+describe("the Haul Plan: a holo swapped in for her shelved normal, in a full front half (#504)", () => {
+  it("lands: the holo takes the normal's pocket as the normal leaves it for bulk", async () => {
+    await seedCatalogCardsFull(db, [VAPOREON_SV035_134]);
+    const id = VAPOREON_SV035_134.tcgdexId;
+    // The normal Vaporeon being swapped out, plus a filler: the half (2 pockets) is full.
+    await q(
+      `insert into copy (id, owner_id, catalog_card_id, variant, role, binder_id, binder_half, color_band)
+         values ($1, $2, $3, 'normal', 'shelved', $4, 'front', 'light_blue')`,
+      [C(51), OWNER, id, GEN],
+    );
+    await shelved(50, GEN, "front", "light_blue");
+    const holo = haulRow(C(2), id, "holo");
+    await seedHaulRows(db, [holo]);
+    expect(await freeIn(GEN, "front")).toBe(0);
+    await asOwner(db);
+    await commitCardPlacement(pgliteClient(db), { card: holo });
+    expect(await placeOf(C(2))).toMatchObject({ role: "shelved", binder: GEN, half: "front" });
+    expect(await placeOf(C(51))).toMatchObject({ role: "bulk", binder: null });
+    expect(await freeIn(GEN, "front")).toBe(0);
+  });
+});
+
+describe("a swap sends the normal to the bulk box she picked (#504)", () => {
+  it("into her second box, not the default", async () => {
+    await seedCatalogCardsFull(db, [VAPOREON_SV035_134]);
+    const id = VAPOREON_SV035_134.tcgdexId;
+    const BOX2 = "e0000000-0000-4000-8000-000000000299";
+    await q(
+      `insert into bulk_unit (id, owner_id, name, sort_order, is_default)
+         select 'e0000000-0000-4000-8000-000000000298', $1, 'Bulk box', 0, true
+          where not exists (select 1 from bulk_unit where owner_id = $1 and is_default)`,
+      [OWNER],
+    );
+    await q(
+      `insert into bulk_unit (id, owner_id, name, sort_order, is_default) values ($1, $2, 'Shoebox', 9, false)`,
+      [BOX2, OWNER],
+    );
+    await q(
+      `insert into copy (id, owner_id, catalog_card_id, variant, role, binder_id, binder_half, color_band)
+         values ($1, $2, $3, 'normal', 'shelved', $4, 'front', 'light_blue')`,
+      [C(51), OWNER, id, GEN],
+    );
+    const holo = haulRow(C(2), id, "holo");
+    await seedHaulRows(db, [holo]);
+    await asOwner(db);
+    await commitCardPlacement(pgliteClient(db), { card: holo, displacedBoxId: BOX2 });
+    const out = await q<{ role: string; box: string | null }>(
+      `select role, bulk_unit_id as box from copy where id = $1`,
+      [C(51)],
+    );
+    expect(out[0]).toEqual({ role: "bulk", box: BOX2 });
   });
 });
 

@@ -210,6 +210,8 @@ export async function shelveCardAction(input: {
   collectionChoice?: string | null;
   /** Her "Shelve without a collection" for that card instead (0037: her override, recorded). */
   noCollection?: boolean | null;
+  /** The bulk box she picked for the copy a swap sends out (#504). */
+  displacedBoxId?: string | null;
   /** Her choice in the line popup, for a card headed into a line (UIL-117). */
   lineChoice?: LineChoice | null;
 }): Promise<
@@ -240,6 +242,7 @@ export async function shelveCardAction(input: {
       bandChoice: input.bandChoice ?? null,
       collectionChoice: input.collectionChoice ?? null,
       noCollection: input.noCollection === true,
+      displacedBoxId: input.displacedBoxId ?? null,
       lineChoice: input.lineChoice ?? null,
     });
     const stamp = await loadPlanFingerprint(db, input.pendingCopyIds ?? []);

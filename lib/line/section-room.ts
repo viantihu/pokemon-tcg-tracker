@@ -113,8 +113,9 @@ export interface SectionShortfall {
 
 /**
  * The pockets a write takes in each section, by `sectionKey`. `copies` holds where each copy it moves is now (a copy
- * not in it is read as new to every section). Only what ENTERS a section counts; what leaves one is not credited, so
- * the answer errs toward "full", never toward "room".
+ * not in it is read as new to every section). What ENTERS a section counts. What leaves one is credited only when the
+ * same write takes a copy out of that very section (a swap: the holo takes the normal's pocket as the normal goes to
+ * bulk, #504), and only for a copy `copies` says is shelved there now, so an unknown departure never makes room.
  */
 export function sectionDemand(
   ops: readonly WriteOp[],
@@ -138,6 +139,23 @@ export function sectionDemand(
     if (op.op === "insert_line" && op.id) lineBinder.set(op.id, op.binder_id ?? null);
   }
 
+  /** Pockets this write frees in a section: a shelved copy it moves out of it (to bulk, another section, ...). */
+  const freed = new Map<string, number>();
+  for (const op of ops) {
+    if (op.op !== "update_copy") continue;
+    const now = copies.get(op.id);
+    if (!now || now.role !== "shelved" || !now.binder_id) continue;
+    const patch = op.patch;
+    const role = patch.role ?? now.role;
+    const binderId = patch.binder_id !== undefined ? patch.binder_id : now.binder_id;
+    const half = patch.binder_half !== undefined ? patch.binder_half : now.binder_half;
+    const staysPut =
+      role === "shelved" && binderId === now.binder_id && halfOf(half) === halfOf(now.binder_half);
+    if (staysPut) continue;
+    const key = sectionKey(now.binder_id, halfOf(now.binder_half));
+    freed.set(key, (freed.get(key) ?? 0) + 1);
+  }
+
   for (const op of ops) {
     if (op.op === "update_copy") {
       const patch = op.patch;
@@ -159,6 +177,12 @@ export function sectionDemand(
     } else if (op.op === "insert_binder_block") {
       add(op.binder_id, halfOf(op.half), op.pocket_count);
     }
+  }
+  for (const [key, n] of freed) {
+    const hit = demand.get(key);
+    if (!hit) continue;
+    hit.need -= n;
+    if (hit.need <= 0) demand.delete(key);
   }
   return demand;
 }
