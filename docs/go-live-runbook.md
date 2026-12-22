@@ -477,8 +477,8 @@ Testing, which then holds more than one owner. Without them the script refuses (
 guesses whose collection to copy) and lists the owners it found.
 
 Everything lands inside **one transaction** on Production: it all commits or none of it
-does. After commit the script re-counts every table and fails loudly if any count
-disagrees with what it read from Testing.
+does. Before the commit the script compares every row with Testing's and rolls back on any
+difference; after it, it re-counts every table and fails loudly if any count disagrees.
 
 ## B6. Verify in the app, not just the database
 
@@ -592,16 +592,13 @@ must not be repaired while Testing holds the real collection.
 
 `tests/repo/promote-collection.test.ts` drives the promotion against two real Postgres
 databases (PGlite/WASM, the project's standing pattern since Docker is unavailable),
-both built from a migration list **frozen at `0001`–`0007`** by the test's own design.
+both built from **every** migration on disk.
 It asserts the `owner_id` remap, RLS visibility under the production login, the
 circular `copy` ↔ `line_slot` reconstruction, array/jsonb/date fidelity, catalog upsert
 over a partial mirror, and every preflight refusal. The remap and the two-pass insert
 were both confirmed by mutation: disabling either turns the suite red.
 
-What that frozen list does **not** cover is any column added from `0008` onward
-(`0009` set metadata, `0012` `collection.updated_at`, `0013` decision markers). Two
-ways to close that before the day, either is enough: extend the test's `MIGRATIONS`
-list to the full set on `main` (a small dev task; the app's own PGlite harness in
-`tests/support/pglite-rpc.ts` already carries the full list after UIL-029), or treat
-the `--dry-run` against real Production as the check, since its column comparison
-runs against the live schema rather than a fixture.
+Counts alone do not prove a clean copy: `0012`'s triggers restamp `collection.updated_at` as copies and wishlist
+placeholders land, which loses her most-recently-modified order with every count still right (found 2026-12-22). The
+script now restores those dates, and before it commits it compares every row it wrote with Testing, column for column
+(`owner_id` aside). Any difference rolls the whole promotion back and names the table.
