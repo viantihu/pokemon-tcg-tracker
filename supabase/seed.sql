@@ -19,36 +19,11 @@
 \set owner '00000000-0000-0000-0000-000000000001'
 
 -- =============================================================================
--- Config: ten ordered color bands (Pink #9 stays even though it is empty) + the confirmed
--- type→band map (system-design §4). White absorbs Colorless/Metal/Trainer/Supporter/Item.
+-- Config (color_band + type_color_map) is NOT seeded here. It is environment-independent config
+-- that every environment needs, so it ships via migration 0003_config.sql — the only path that
+-- reaches Testing/Production (`supabase db push` never runs this seed). On `supabase db reset`
+-- migrations apply before this seed, so the color_band rows the FKs below depend on already exist.
 -- =============================================================================
-insert into color_band (band, display_name, position) values
-  ('red',        'Red',        1),
-  ('orange',     'Orange',     2),
-  ('yellow',     'Yellow',     3),
-  ('olive',      'Olive',      4),
-  ('green',      'Green',      5),
-  ('dark_blue',  'Dark blue',  6),
-  ('light_blue', 'Light blue', 7),
-  ('purple',     'Purple',     8),
-  ('pink',       'Pink',       9),
-  ('white',      'White',      10);
-
-insert into type_color_map (card_type, band) values
-  ('Fire',      'red'),
-  ('Fighting',  'orange'),
-  ('Lightning', 'yellow'),
-  ('Dragon',    'olive'),
-  ('Grass',     'green'),
-  ('Darkness',  'dark_blue'),
-  ('Water',     'light_blue'),
-  ('Psychic',   'purple'),
-  ('Fairy',     'pink'),
-  ('Colorless', 'white'),
-  ('Metal',     'white'),
-  ('Trainer',   'white'),
-  ('Supporter', 'white'),
-  ('Item',      'white');
 
 -- =============================================================================
 -- Catalog cards (real, verified above). Pricing left NULL — the M2 catalog sync fills it.
@@ -93,13 +68,21 @@ insert into collection (id, owner_id, name, definition_type, current_binder_ids,
 -- Ralts sits shelved in Binder 1 front (Psychic → purple band). line_slot_id is wired up after the
 -- slots exist (circular FK).
 -- =============================================================================
-insert into copy (id, owner_id, catalog_card_id, variant, role, binder_id, binder_half, color_band) values
-  ('00000000-0000-0000-0000-0000000000c1', :'owner', 'sv03-026', 'normal', 'shelved',
-   '00000000-0000-0000-0000-0000000000b1', 'back', 'red'),
-  ('00000000-0000-0000-0000-0000000000c2', :'owner', 'sv03-027', 'normal', 'shelved',
-   '00000000-0000-0000-0000-0000000000b1', 'back', 'red'),
-  ('00000000-0000-0000-0000-0000000000c3', :'owner', 'sv01-084', 'normal', 'shelved',
-   '00000000-0000-0000-0000-0000000000b1', 'front', 'purple');
+-- Every copy belongs to a presence group since 0023 (UIL-098 part 4): the import sees only grouped copies, so
+-- the seed's cards are the ones an import of "one Normal of each" would have made.
+insert into presence_group (id, owner_id, catalog_card_id, dex_variant_raw, desired_count) values
+  ('00000000-0000-0000-0000-0000000000d1', :'owner', 'sv03-026', 'Normal', 1),
+  ('00000000-0000-0000-0000-0000000000d2', :'owner', 'sv03-027', 'Normal', 1),
+  ('00000000-0000-0000-0000-0000000000d3', :'owner', 'sv01-084', 'Normal', 1);
+
+insert into copy (id, owner_id, catalog_card_id, variant, dex_variant_raw, presence_group_id, role,
+                  binder_id, binder_half, color_band) values
+  ('00000000-0000-0000-0000-0000000000c1', :'owner', 'sv03-026', 'normal', 'Normal',
+   '00000000-0000-0000-0000-0000000000d1', 'shelved', '00000000-0000-0000-0000-0000000000b1', 'back', 'red'),
+  ('00000000-0000-0000-0000-0000000000c2', :'owner', 'sv03-027', 'normal', 'Normal',
+   '00000000-0000-0000-0000-0000000000d2', 'shelved', '00000000-0000-0000-0000-0000000000b1', 'back', 'red'),
+  ('00000000-0000-0000-0000-0000000000c3', :'owner', 'sv01-084', 'normal', 'Normal',
+   '00000000-0000-0000-0000-0000000000d3', 'shelved', '00000000-0000-0000-0000-0000000000b1', 'front', 'purple');
 
 -- =============================================================================
 -- The Fire Charmander evolution line (red, back half of Binder 1). Root + Stage 1 both filled;

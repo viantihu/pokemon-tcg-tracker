@@ -1,5 +1,6 @@
 /**
- * Supabase schema types for the `public` schema (migrations 0001 + 0002).
+ * Supabase schema types for the `public` schema, mirroring EVERY migration under supabase/migrations/
+ * (the header used to name four of them; that list went stale by 0006 and was never true again).
  *
  * HAND-AUTHORED to mirror `supabase gen types typescript --local`. Regenerate from the live local
  * schema once the database is reachable and commit the result verbatim:
@@ -51,11 +52,21 @@ export type Database = {
           hp: number | null;
           variants: Json;
           artwork_group_id: string | null;
+          artwork_hash: string | null;
+          artwork_group_locked: boolean;
           card_class: string;
           is_digital_only: boolean;
           image_url: string | null;
           price_low: number | null;
           price_market: number | null;
+          source: string;
+          /** 0033 (UIL-127b): the stand-in's owner; null for a mirror row. */
+          owner_id: string | null;
+          locale: string;
+          set_card_count_official: number | null;
+          set_release_date: string | null;
+          /** 0042: stand-ins only — the real cards shown when she kept it; null = never kept. */
+          stand_in_kept_candidate_ids: string[] | null;
         };
         Insert: {
           tcgdex_id: string;
@@ -73,11 +84,19 @@ export type Database = {
           hp?: number | null;
           variants?: Json;
           artwork_group_id?: string | null;
+          artwork_hash?: string | null;
+          artwork_group_locked?: boolean;
           card_class?: string;
           is_digital_only?: boolean;
           image_url?: string | null;
           price_low?: number | null;
           price_market?: number | null;
+          source?: string;
+          owner_id?: string | null;
+          locale?: string;
+          set_card_count_official?: number | null;
+          set_release_date?: string | null;
+          stand_in_kept_candidate_ids?: string[] | null;
         };
         Update: {
           tcgdex_id?: string;
@@ -95,11 +114,19 @@ export type Database = {
           hp?: number | null;
           variants?: Json;
           artwork_group_id?: string | null;
+          artwork_hash?: string | null;
+          artwork_group_locked?: boolean;
           card_class?: string;
           is_digital_only?: boolean;
           image_url?: string | null;
           price_low?: number | null;
           price_market?: number | null;
+          source?: string;
+          owner_id?: string | null;
+          locale?: string;
+          set_card_count_official?: number | null;
+          set_release_date?: string | null;
+          stand_in_kept_candidate_ids?: string[] | null;
         };
         Relationships: [];
       };
@@ -130,6 +157,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      bulk_unit: {
+        Row: {
+          id: string;
+          owner_id: string;
+          name: string;
+          sort_order: number;
+          is_default: boolean;
+          capacity: number | null;
+          kind: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          name: string;
+          sort_order?: number;
+          is_default?: boolean;
+          capacity?: number | null;
+          kind?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          name?: string;
+          sort_order?: number;
+          is_default?: boolean;
+          capacity?: number | null;
+          kind?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       binder: {
         Row: {
           id: string;
@@ -142,6 +202,8 @@ export type Database = {
           is_active: boolean;
           notes: string | null;
           created_at: string;
+          /** 0043: the binder browser's sort inside each band (alpha | dex | set | new). */
+          browse_sort: string;
         };
         Insert: {
           id?: string;
@@ -154,6 +216,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           created_at?: string;
+          browse_sort?: string;
         };
         Update: {
           id?: string;
@@ -166,6 +229,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           created_at?: string;
+          browse_sort?: string;
         };
         Relationships: [];
       };
@@ -178,7 +242,9 @@ export type Database = {
           current_binder_ids: string[];
           target_catalog_card_ids: string[];
           status: string;
+          mode: string;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -188,7 +254,9 @@ export type Database = {
           current_binder_ids?: string[];
           target_catalog_card_ids?: string[];
           status?: string;
+          mode?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -198,7 +266,9 @@ export type Database = {
           current_binder_ids?: string[];
           target_catalog_card_ids?: string[];
           status?: string;
+          mode?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -211,6 +281,9 @@ export type Database = {
           binder_id: string | null;
           half: string;
           status: string;
+          extra_pocket: string | null;
+          /** 0038 (UIL-133): 'plain', 'trainer:<name>', 'region:…', 'dark' or 'light'; null until stamped. */
+          form: string | null;
           created_at: string;
         };
         Insert: {
@@ -221,6 +294,8 @@ export type Database = {
           binder_id?: string | null;
           half?: string;
           status?: string;
+          extra_pocket?: string | null;
+          form?: string | null;
           created_at?: string;
         };
         Update: {
@@ -231,6 +306,8 @@ export type Database = {
           binder_id?: string | null;
           half?: string;
           status?: string;
+          extra_pocket?: string | null;
+          form?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -247,6 +324,108 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      /** Copies she removed that her Dex export still lists (UIL-089, migration 0020). */
+      removed_presence: {
+        Row: {
+          id: string;
+          owner_id: string;
+          catalog_card_id: string;
+          dex_variant_raw: string;
+          count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          catalog_card_id: string;
+          dex_variant_raw: string;
+          count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          catalog_card_id?: string;
+          dex_variant_raw?: string;
+          count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "removed_presence_catalog_card_id_fkey";
+            columns: ["catalog_card_id"];
+            referencedRelation: "catalog_card";
+            referencedColumns: ["tcgdex_id"];
+          },
+        ];
+      };
+      dex_presence: {
+        Row: {
+          id: string;
+          owner_id: string;
+          catalog_card_id: string;
+          dex_variant_raw: string;
+          quantity: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          catalog_card_id: string;
+          dex_variant_raw: string;
+          quantity: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          catalog_card_id?: string;
+          dex_variant_raw?: string;
+          quantity?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dex_presence_catalog_card_id_fkey";
+            columns: ["catalog_card_id"];
+            referencedRelation: "catalog_card";
+            referencedColumns: ["tcgdex_id"];
+          },
+        ];
+      };
+      dex_import: {
+        Row: {
+          owner_id: string;
+          file_total: number;
+          row_count: number;
+          imported_at: string;
+        };
+        Insert: {
+          owner_id?: string;
+          file_total: number;
+          row_count: number;
+          imported_at?: string;
+        };
+        Update: {
+          owner_id?: string;
+          file_total?: number;
+          row_count?: number;
+          imported_at?: string;
+        };
+        Relationships: [];
+      };
+      onboarding: {
+        Row: { owner_id: string; tutorial_done_at: string };
+        Insert: { owner_id?: string; tutorial_done_at?: string };
+        Update: { owner_id?: string; tutorial_done_at?: string };
+        Relationships: [];
       };
       presence_group: {
         Row: {
@@ -289,7 +468,7 @@ export type Database = {
           catalog_card_id: string;
           variant: string;
           dex_variant_raw: string | null;
-          presence_group_id: string | null;
+          presence_group_id: string;
           haul_id: string | null;
           acquired_at: string | null;
           role: string;
@@ -297,6 +476,7 @@ export type Database = {
           binder_half: string | null;
           color_band: string | null;
           line_slot_id: string | null;
+          bulk_unit_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -305,7 +485,7 @@ export type Database = {
           catalog_card_id: string;
           variant?: string;
           dex_variant_raw?: string | null;
-          presence_group_id?: string | null;
+          presence_group_id: string;
           haul_id?: string | null;
           acquired_at?: string | null;
           role?: string;
@@ -313,6 +493,7 @@ export type Database = {
           binder_half?: string | null;
           color_band?: string | null;
           line_slot_id?: string | null;
+          bulk_unit_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -321,7 +502,7 @@ export type Database = {
           catalog_card_id?: string;
           variant?: string;
           dex_variant_raw?: string | null;
-          presence_group_id?: string | null;
+          presence_group_id?: string;
           haul_id?: string | null;
           acquired_at?: string | null;
           role?: string;
@@ -329,6 +510,7 @@ export type Database = {
           binder_half?: string | null;
           color_band?: string | null;
           line_slot_id?: string | null;
+          bulk_unit_id?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -381,6 +563,10 @@ export type Database = {
           copy_id: string | null;
           target_catalog_card_id: string | null;
           note: string | null;
+          resolved_decision_kind: string | null;
+          stage_choice: string | null;
+          resolved_decision_choice: string | null;
+          resolved_decision_collection_id: string | null;
         };
         Insert: {
           id?: string;
@@ -392,6 +578,10 @@ export type Database = {
           copy_id?: string | null;
           target_catalog_card_id?: string | null;
           note?: string | null;
+          resolved_decision_kind?: string | null;
+          stage_choice?: string | null;
+          resolved_decision_choice?: string | null;
+          resolved_decision_collection_id?: string | null;
         };
         Update: {
           id?: string;
@@ -403,6 +593,10 @@ export type Database = {
           copy_id?: string | null;
           target_catalog_card_id?: string | null;
           note?: string | null;
+          resolved_decision_kind?: string | null;
+          stage_choice?: string | null;
+          resolved_decision_choice?: string | null;
+          resolved_decision_collection_id?: string | null;
         };
         Relationships: [
           {
@@ -415,6 +609,12 @@ export type Database = {
             foreignKeyName: "line_slot_copy_id_fkey";
             columns: ["copy_id"];
             referencedRelation: "copy";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "line_slot_resolved_decision_collection_id_fkey";
+            columns: ["resolved_decision_collection_id"];
+            referencedRelation: "collection";
             referencedColumns: ["id"];
           },
           {
@@ -500,6 +700,7 @@ export type Database = {
           material: string;
           copy_id: string | null;
           line_id: string | null;
+          line_slot_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -512,6 +713,7 @@ export type Database = {
           material: string;
           copy_id?: string | null;
           line_id?: string | null;
+          line_slot_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -524,6 +726,7 @@ export type Database = {
           material?: string;
           copy_id?: string | null;
           line_id?: string | null;
+          line_slot_id?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -557,6 +760,12 @@ export type Database = {
           reason: string;
           resolved_by: string;
           created_at: string;
+          line_id: string | null;
+          line_slot_id: string | null;
+          catalog_card_id: string | null;
+          variant: string | null;
+          dex_variant_raw: string | null;
+          overrides: string[];
         };
         Insert: {
           id?: string;
@@ -567,6 +776,12 @@ export type Database = {
           reason: string;
           resolved_by: string;
           created_at?: string;
+          line_id?: string | null;
+          line_slot_id?: string | null;
+          catalog_card_id?: string | null;
+          variant?: string | null;
+          dex_variant_raw?: string | null;
+          overrides?: string[];
         };
         Update: {
           id?: string;
@@ -577,6 +792,12 @@ export type Database = {
           reason?: string;
           resolved_by?: string;
           created_at?: string;
+          line_id?: string | null;
+          line_slot_id?: string | null;
+          catalog_card_id?: string | null;
+          variant?: string | null;
+          dex_variant_raw?: string | null;
+          overrides?: string[];
         };
         Relationships: [
           {
@@ -589,6 +810,18 @@ export type Database = {
             foreignKeyName: "placement_decision_copy_id_fkey";
             columns: ["copy_id"];
             referencedRelation: "copy";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "placement_decision_line_id_fkey";
+            columns: ["line_id"];
+            referencedRelation: "evolution_line";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "placement_decision_line_slot_id_fkey";
+            columns: ["line_slot_id"];
+            referencedRelation: "line_slot";
             referencedColumns: ["id"];
           },
         ];
@@ -659,6 +892,8 @@ export type Database = {
       };
       set_alias: {
         Row: {
+          /** 0033 (UIL-127b): whose alias this is; defaults to auth.uid(). */
+          owner_id: string;
           locale: string;
           dex_code: string;
           tcgdex_set_id: string;
@@ -666,6 +901,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          owner_id?: string;
           locale: string;
           dex_code: string;
           tcgdex_set_id: string;
@@ -673,6 +909,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
+          owner_id?: string;
           locale?: string;
           dex_code?: string;
           tcgdex_set_id?: string;
@@ -685,6 +922,18 @@ export type Database = {
         Row: { id: string; owner_id: string; snapshot: Json; created_at: string };
         Insert: { id?: string; owner_id?: string; snapshot: Json; created_at?: string };
         Update: { id?: string; owner_id?: string; snapshot?: Json; created_at?: string };
+        Relationships: [];
+      };
+      owner_band_order: {
+        Row: { owner_id: string; band: string; position: number };
+        Insert: { owner_id?: string; band: string; position: number };
+        Update: { owner_id?: string; band?: string; position?: number };
+        Relationships: [];
+      };
+      owner_type_band: {
+        Row: { owner_id: string; card_type: string; band: string };
+        Insert: { owner_id?: string; card_type: string; band: string };
+        Update: { owner_id?: string; card_type?: string; band?: string };
         Relationships: [];
       };
     };
@@ -702,7 +951,34 @@ export type Database = {
         Relationships: [];
       };
     };
-    Functions: Record<never, never>;
+    Functions: {
+      /**
+       * Atomic write applier for all three commit paths — haul, sync, and backfill
+       * (migrations 0006_commit_rpc.sql + 0007_backfill_ops.sql).
+       * SECURITY INVOKER: runs the whole ordered write set inside one transaction under the caller's
+       * RLS. `payload` is a `{ ops, resync_group_ids }` object (see lib/repo/write-ops.ts).
+       */
+      apply_write_ops: {
+        Args: { payload: Json };
+        Returns: undefined;
+      };
+      /**
+       * Swap her stand-in for the real TCGdex card (0039_stand_in_swap.sql, UIL-060 Half 2). SECURITY INVOKER;
+       * repoints every reference, then deletes the stand-in, in one transaction.
+       */
+      swap_stand_in: {
+        Args: { stand_in_id: string; real_id: string };
+        Returns: undefined;
+      };
+      /**
+       * Point ONE waiting copy at a different catalog card, moving its count between the two Dex keys
+       * (0040_rematch_copy.sql). SECURITY INVOKER; refuses a shelved copy.
+       */
+      rematch_copy: {
+        Args: { p_copy_id: string; p_card_id: string };
+        Returns: undefined;
+      };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

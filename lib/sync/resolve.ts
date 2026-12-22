@@ -1,3 +1,4 @@
+import { namespaceId, normalizeLocale } from "@/lib/catalog/locale";
 import type { DexRow, Locale, ResolvedDexId } from "./types";
 
 /**
@@ -29,7 +30,7 @@ export const SET_ALIAS_SEED: Readonly<Record<string, string>> = {
 };
 
 export function detectLocale(row: Pick<DexRow, "Locale">): Locale {
-  return row.Locale === "Japanese" ? "ja" : "en";
+  return normalizeLocale(row.Locale);
 }
 
 /** Split a Dex `Id` into its raw set code (jpn_ stripped) and localId. */
@@ -53,7 +54,15 @@ export function stripPad(localId: string): string {
   return /^\d+$/.test(localId) ? String(Number(localId)) : localId;
 }
 
-/** Ordered, de-duplicated localId candidates to try against the catalog. */
+/**
+ * Ordered, de-duplicated localId candidates to try against the catalog.
+ *
+ * LOAD-BEARING BEYOND SYNC (UIL-010). This is no longer only the Dex-import resolver's padding rule:
+ * `catalogCardRepo.search` uses it too, so a collector number typed as printed ("099/182") finds a card
+ * in a set that stores `99`. `local_id` keeps TCGdex's padding verbatim and it varies by set, which is
+ * why the same three candidates are needed in both places. Changing this order or these variants moves
+ * BOTH the sync join and every card search in the app — plan, backfill, collections, lookup and sync.
+ */
 export function localIdCandidates(localId: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -70,9 +79,15 @@ export function resolveSetId(
   locale: Locale,
   rawCode: string,
   alias: Readonly<Record<string, string>> = SET_ALIAS_SEED,
-): { setId: string; aliased: boolean } {
+): { setId: string; aliased: boolean; learned: boolean } {
   const hit = alias[`${locale}:${rawCode}`];
-  return hit ? { setId: hit, aliased: true } : { setId: rawCode, aliased: false };
+  // UIL-047: an alias target is a STORED set id (en bare, ja namespaced), so it is used as-is. A raw
+  // passthrough code is TCGdex's own, so for a non-en row it is namespaced into that locale's space —
+  // a Japanese `sv11w` must never look inside the English `sv11w`.
+  if (hit === undefined) {
+    return { setId: namespaceId(locale, rawCode), aliased: false, learned: false };
+  }
+  return { setId: hit, aliased: true, learned: SET_ALIAS_SEED[`${locale}:${rawCode}`] !== hit };
 }
 
 /** Full deterministic resolve of a Dex row's `Id` (§1.3, steps that need no catalog). */
@@ -82,6 +97,13 @@ export function resolveDexId(
 ): ResolvedDexId {
   const locale = detectLocale(row);
   const { rawCode, localId } = parseDexId(row.Id);
-  const { setId, aliased } = resolveSetId(locale, rawCode, alias);
-  return { locale, setId, aliased, localIdCandidates: localIdCandidates(localId) };
+  const { setId, aliased, learned } = resolveSetId(locale, rawCode, alias);
+  return {
+    locale,
+    rawCode,
+    setId,
+    aliased,
+    learned,
+    localIdCandidates: localIdCandidates(localId),
+  };
 }
