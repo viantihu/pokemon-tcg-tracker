@@ -55,7 +55,9 @@ jobs:
       - name: Refuse to reset Production
         env:
           TARGET_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-          PROD_REF: bqqerxpdxywnpvndhxbs
+          PROD_REF: ajzyhlswwowsdkgzrbre
+          # The retired us-west-2 project, until it is deleted (docs/go-live-runbook.md A0).
+          OLD_PROD_REF: bqqerxpdxywnpvndhxbs
         run: |
           set -euo pipefail
           echo "Target project ref: $TARGET_REF"
@@ -63,7 +65,7 @@ jobs:
             echo "::error::SUPABASE_PROJECT_REF is empty for this environment"
             exit 1
           fi
-          if [ "$TARGET_REF" = "$PROD_REF" ]; then
+          if [ "$TARGET_REF" = "$PROD_REF" ] || [ "$TARGET_REF" = "$OLD_PROD_REF" ]; then
             echo "::error::refusing to reset the PRODUCTION project ($TARGET_REF)"
             exit 1
           fi
