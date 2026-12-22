@@ -340,17 +340,18 @@ export async function applyMove(
  */
 export async function assertSectionRoom(db: DbClient, ops: readonly WriteOp[]): Promise<void> {
   // Where each copy this write shelves is now: a card already in a section is not entering it.
+  // Every copy the write moves: one entering a section, and one leaving it (a swap's displaced normal frees the pocket
+  // the holo takes, #504).
   const ids = new Set<string>();
   for (const op of ops) {
-    if (op.op === "update_copy" && op.patch.role === "shelved" && op.patch.binder_id)
-      ids.add(op.id);
+    if (op.op === "update_copy") ids.add(op.id);
   }
   const copies = new Map<string, CopyPlace>();
   for (const id of ids) {
     const row = await copyRepo.getByPk(db, id);
     if (row) copies.set(id, row);
   }
-  // Nothing enters a section: no need to read the sections at all.
+  // Nothing enters a section (or what enters is paid for by what leaves it): no need to read the sections at all.
   if (sectionDemand(ops, copies).size === 0) return;
   const [sections, binders] = await Promise.all([binderSectionRepo.list(db), binderRepo.list(db)]);
   const full = sectionShortfalls(ops, copies, sectionRooms(sections));

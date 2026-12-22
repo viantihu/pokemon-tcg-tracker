@@ -72,6 +72,8 @@ import {
 import type { LineChoice, LinePopupModel, LineProposal } from "@/lib/line/popup";
 import { lineModelAction } from "../_components/line-popup-actions";
 import { PlanLinePopup } from "./PlanLinePopup";
+import { SwapBoxPicker } from "./SwapBoxPicker";
+import type { BulkUnitView } from "@/lib/plan/bulk-units";
 import {
   inLineOrder,
   lineKeyFor,
@@ -443,6 +445,8 @@ export function PlanScreen({
     resumed?.overrides ?? {},
   );
   const [moveOptions, setMoveOptions] = useState<MoveOptions | null>(null);
+  /** #504: the bulk box she picks for the card a swap sends out, by draft id. Absent: the box the plan names. */
+  const [displaced, setDisplaced] = useState<Record<string, string>>({});
   const [moveTarget, setMoveTarget] = useState<MoveTargetCard | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // Pending-placement queue (UIL-003). Seeded from the server render, then re-read after a commit.
@@ -819,7 +823,14 @@ export function PlanScreen({
   ): Promise<false | { lineDone: boolean; line?: LineAfterWrite }> {
     if (done.has(item.incomingId) || shelving) return false;
     const entry = draft.find((d) => d.id === item.incomingId);
-    if (!entry) return false;
+    if (!entry) {
+      // Not a silent no-op (#504): a Done that does nothing reads as a broken button. The row is on the plan but
+      // its copy is no longer in the haul this screen holds, so say so and point at the way out.
+      (extra?.report ?? setError)(
+        "This card is no longer in your haul, so it can't be shelved from here. Reload the plan to see where it stands.",
+      );
+      return false;
+    }
 
     setError(null);
     setShelving(item.incomingId);
@@ -856,6 +867,10 @@ export function PlanScreen({
                   (fresh?.id === item.incomingId && fresh.item) || item,
                   collectionChoice,
                 ),
+            // The box she picked for the card a swap sends out (#504). Her Move skips the swap.
+            displacedBoxId: overrides[item.incomingId]
+              ? null
+              : (displaced[item.incomingId] ?? null),
             // …or her "Shelve without a collection" (0037), which the server records as her override.
             noCollection:
               !overrides[item.incomingId] &&
@@ -940,6 +955,7 @@ export function PlanScreen({
     setError(null);
     setOverrides({});
     setCollectionChoice({});
+    setDisplaced({});
     setMoveTarget(null);
     setPlanIsResumed(false);
     setLiveStamp(stateStamp);
@@ -1027,6 +1043,26 @@ export function PlanScreen({
   const popCopyId = popItem
     ? (draft.find((d) => d.id === popItem.incomingId)?.existingCopyId ?? null)
     : null;
+  // #504: a line popup that has nothing to show must not stay "open" while rendering nothing — Done then does
+  // nothing at all. Either the card's fresh derivation no longer routes it into a line (the forecast that opened
+  // the popup was stale: the spotlight now offers a plain Done), or its copy is not in the haul.
+  // #504: a swap's box picker needs her boxes. Load the options once, when the spotlight reaches a swap.
+  const onSwapCard = flatItems[cur]?.action === "SWAP" && !flatItems[cur]?.lineProposal;
+  useEffect(() => {
+    if (!onSwapCard || moveOptions) return;
+    let live = true;
+    getMoveOptions()
+      .then((opts) => {
+        if (live) setMoveOptions(opts);
+      })
+      .catch(() => {
+        /* No picker: the swap goes to the box the plan names, as before. */
+      });
+    return () => {
+      live = false;
+    };
+  }, [onSwapCard, moveOptions]);
+  const popUnshowable = !!popItem && (!popCopyId || (!!popLive && !popProposal));
   const loadLineModelFor = useCallback(
     async (
       copyId: string,
@@ -1345,7 +1381,14 @@ export function PlanScreen({
   return (
     <>
       {error && (
-        <div className="alertbar" role="alert" style={{ background: "#FFD9DF" }}>
+        <div
+          className="alertbar"
+          role="alert"
+          style={{ background: "#FFD9DF" }}
+          // #504: the spotlight is usually scrolled well below this bar, so a refusal printed here was
+          // invisible and Done looked dead. Bring it into view when it appears.
+          ref={(el) => el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })}
+        >
           <span>!</span>
           <b>{error}</b>
         </div>
@@ -1396,6 +1439,12 @@ export function PlanScreen({
           }
           advance={advance}
           onReset={resetAll}
+          onSay={setError}
+          displaced={displaced}
+          bulkUnits={moveOptions?.bulkUnits ?? null}
+          onPickDisplaced={(draftId, unitId) =>
+            setDisplaced((prev) => ({ ...prev, [draftId]: unitId }))
+          }
           onNotMine={notMine}
           onLeaveForLater={leaveForLater}
           onRematch={(item) => setRematching(item.incomingId)}
@@ -1419,6 +1468,20 @@ export function PlanScreen({
         />
       )}
 
+      {popUnshowable ? (
+        <div className="lp-overlay">
+          <div className="lp-pop panel" role="dialog" aria-label="Line">
+            <div className="u rp-hint" role="alert">
+              {popCopyId
+                ? "That card no longer goes into a line. Close this and press Done to shelve it."
+                : "This card is no longer in your haul, so its line can't be opened. Reload the plan to see where it stands."}
+            </div>
+            <button type="button" className="btn" onClick={closeLinePopup}>
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
       {popItem && popCopyId && !popLive ? (
         // Until the card's fresh derivation is in: the plan's forecast is per card, so it can be stale by now
         // (Charmander just started the line Charmeleon's forecast would start again), and the fresh one also
@@ -1692,6 +1755,12 @@ function PlanView(props: {
   onPickCollection: (draftId: string, collectionId: string) => void;
   advance: () => void;
   onReset: () => void;
+  /** Say something in the page's alert bar (#504: a row's Done that cannot shelve says why). */
+  onSay: (message: string) => void;
+  /** #504: her box for the card each swap sends out, by draft id; her boxes; and the pick. */
+  displaced: Record<string, string>;
+  bulkUnits: BulkUnitView[] | null;
+  onPickDisplaced: (draftId: string, unitId: string) => void;
   /** "Not mine" from the spotlight (UIL-114): deletes the copy, then the plan re-routes around it. */
   onNotMine: (item: PlanItem) => void;
   /** "Leave for later" from the spotlight (UIL-114): off this plan, still waiting, nothing deleted. */
@@ -1742,6 +1811,10 @@ function PlanView(props: {
     onPickCollection,
     advance,
     onReset,
+    onSay,
+    displaced,
+    bulkUnits,
+    onPickDisplaced,
     onNotMine,
     onLeaveForLater,
     onRematch,
@@ -2032,8 +2105,14 @@ function PlanView(props: {
                 it.lineProposal && !overrides[it.incomingId]
                   ? onOpenLine(it) // ticked only when she confirms in the popup (the UX Dev's guard)
                   : (it.collectionPick || it.boxesFull) && !overrides[it.incomingId]
-                    ? // 0037: every box full is hers to decide there too (Pick a box…).
-                      selectFromList(flatIndex.get(it.incomingId) ?? cur)
+                    ? // Decided in the spotlight: take her there AND say why this Done did not shelve it (#504: it
+                      // used to just move the cursor, which read as a dead button).
+                      (selectFromList(flatIndex.get(it.incomingId) ?? cur),
+                      onSay(
+                        it.boxesFull
+                          ? "Every bulk box is full, so this card can't be shelved yet. Raise a box's limit or add a box in Settings, or move it somewhere else."
+                          : "Pick which collection this card belongs to (or shelve it without one) first.",
+                      ))
                     : void shelveCard(it)
               }
               onOpenLine={onOpenLine}
@@ -2085,6 +2164,15 @@ function PlanView(props: {
               overrideNames={overrideNames}
               blockNeeds={plan.blockNeeds}
               onMove={() => flatItems[cur] && onMove(flatItems[cur])}
+              swapBoxes={
+                flatItems[cur] && bulkUnits && bulkUnits.length > 1
+                  ? {
+                      boxes: bulkUnits,
+                      pickedId: displaced[flatItems[cur].incomingId],
+                      onPick: (unitId) => onPickDisplaced(flatItems[cur].incomingId, unitId),
+                    }
+                  : undefined
+              }
               onSwapIntoLine={() => flatItems[cur] && onSwapIntoLine(flatItems[cur])}
               // Only when the reply belongs to the card actually in the spotlight (UIL-045).
               freshItem={
@@ -2438,6 +2526,12 @@ export function Spotlight(props: {
   /** UIL-030: the plan's open block needs, so the offer can say what is open and lead to the sheet. */
   blockNeeds?: BlockNeedCandidate[];
   onMove: () => void;
+  /** #504: with more than one bulk box, a swap's pick of the box for the card it sends out. Absent: not offered. */
+  swapBoxes?: {
+    boxes: BulkUnitView[];
+    pickedId: string | undefined;
+    onPick: (unitId: string) => void;
+  };
   /** UIL-126: a plain extra copy's "⇄ Swap this one into the line…". Absent: not offered. */
   onSwapIntoLine?: () => void;
   /**
@@ -2471,6 +2565,7 @@ export function Spotlight(props: {
     overrideNames,
     blockNeeds,
     onMove,
+    swapBoxes,
     onSwapIntoLine,
     freshItem,
     refreshing = false,
@@ -2639,6 +2734,20 @@ export function Spotlight(props: {
             </span>
           ) : null}
         </div>
+      ) : null}
+
+      {swapBoxes &&
+      item.action === "SWAP" &&
+      !item.lineProposal &&
+      !override &&
+      !done &&
+      !pendingBox ? (
+        <SwapBoxPicker
+          boxes={swapBoxes.boxes}
+          pickedId={swapBoxes.pickedId}
+          onPick={swapBoxes.onPick}
+          busy={busy}
+        />
       ) : null}
 
       {pendingBox ? (
