@@ -61,6 +61,16 @@ import { RematchOverlay } from "./RematchOverlay";
 import { createArrivalWatch } from "./arrivals";
 import { HaulSearch, type HaulSearchTile } from "./HaulSearch";
 import {
+  flattenSections,
+  LOCATION_LABEL,
+  planSections,
+  readGroupBy,
+  writeGroupBy,
+  type PlanGroupBy,
+  type PlanSection,
+  type ViewBandGroup,
+} from "./location";
+import {
   createRerouteBatcher,
   dropFromPlan,
   flattenPlan,
@@ -444,6 +454,14 @@ export function PlanScreen({
   const [overrides, setOverrides] = useState<Record<string, MoveDestination>>(
     resumed?.overrides ?? {},
   );
+  /**
+   * Colour (the plan's own order) or location first (issue #492): front half, back half, bulk, specialty, so she
+   * empties one binder half before picking up the next. Sticky across visits: localStorage, like CollHub's folds.
+   */
+  const [groupBy, setGroupBy] = useState<PlanGroupBy>(() => readGroupBy());
+  useEffect(() => {
+    writeGroupBy(groupBy);
+  }, [groupBy]);
   const [moveOptions, setMoveOptions] = useState<MoveOptions | null>(null);
   /** #504: the bulk box she picks for the card a swap sends out, by draft id. Absent: the box the plan names. */
   const [displaced, setDisplaced] = useState<Record<string, string>>({});
@@ -624,10 +642,16 @@ export function PlanScreen({
    * screen THEN, not what was on screen when it started. Written after every render, which is what an effect
    * is for; nothing reads it during render.
    */
-  const latest = useRef({ draft, done, plan, cur });
+  const latest = useRef({ draft, done, plan, cur, groupBy, overrides });
   useEffect(() => {
-    latest.current = { draft, done, plan, cur };
+    latest.current = { draft, done, plan, cur, groupBy, overrides };
   });
+  /** A plan's cards in worklist order — the order `cur` indexes — under a grouping and her overrides (#492). */
+  const inViewOrder = (
+    p: RunPlanResult,
+    by: PlanGroupBy = latest.current.groupBy,
+    ov: Record<string, MoveDestination> = latest.current.overrides,
+  ) => flattenSections(planSections(p.groups, by, ov));
 
   /**
    * Re-route the cards still waiting, after one left the plan (UIL-114). The server routes them again
@@ -643,7 +667,7 @@ export function PlanScreen({
     if (!at.plan) return null;
     const doneAt = shelvedId ? new Set(at.done).add(shelvedId) : at.done;
     const waiting = at.draft.filter((d) => !doneAt.has(d.id));
-    if (waiting.length === 0) return flattenPlan(at.plan);
+    if (waiting.length === 0) return inViewOrder(at.plan);
     setUpdating(true);
     const [res, stamp] = await Promise.all([
       reach(() => runHaulPlan(toPayload(waiting)), REROUTE_FAILED),
@@ -669,8 +693,8 @@ export function PlanScreen({
       moved: changed,
       added,
     } = mergeReroute(now.plan, dropFromPlan(res, gone), doneNow);
-    const spotId = flattenPlan(now.plan)[now.cur]?.incomingId;
-    const flat = flattenPlan(next);
+    const spotId = inViewOrder(now.plan)[now.cur]?.incomingId;
+    const flat = inViewOrder(next);
     const at2 = spotId ? flat.findIndex((it) => it.incomingId === spotId) : -1;
     setPlan(next);
     setCur(at2 >= 0 ? at2 : Math.min(now.cur, Math.max(flat.length - 1, 0)));
@@ -968,15 +992,31 @@ export function PlanScreen({
     reloadPending();
   }
 
-  const flatItems = useMemo<PlanItem[]>(
-    () => (plan ? plan.groups.flatMap((g) => g.subgroups.flatMap((s) => s.rows)) : []),
-    [plan],
+  const sections = useMemo<PlanSection[]>(
+    () => (plan ? planSections(plan.groups, groupBy, overrides) : []),
+    [plan, groupBy, overrides],
   );
+  const flatItems = useMemo<PlanItem[]>(() => flattenSections(sections), [sections]);
   const flatIndex = useMemo(() => {
     const m = new Map<string, number>();
     flatItems.forEach((it, i) => m.set(it.incomingId, i));
     return m;
   }, [flatItems]);
+  /**
+   * Switching the grouping, or a Move that sends a card to another place, reorders the list under the cursor. Keep
+   * the SAME card in her hand rather than whichever card now sits at that index (#492). Adjusted during render, from
+   * the order last seen, as React's "storing information from previous renders" pattern; a new plan alone is not a
+   * reorder (`reroute` and `takeOffPlan` already place the cursor against it).
+   */
+  const [seenOrder, setSeenOrder] = useState({ groupBy, overrides, flat: flatItems });
+  if (seenOrder.flat !== flatItems) {
+    if (seenOrder.groupBy !== groupBy || seenOrder.overrides !== overrides) {
+      const id = seenOrder.flat[cur]?.incomingId;
+      const at = id === undefined ? undefined : flatIndex.get(id);
+      if (at !== undefined && at !== cur) setCur(at);
+    }
+    setSeenOrder({ groupBy, overrides, flat: flatItems });
+  }
 
   /**
    * Her Move. Anywhere but a line, it is an override written with her Done (M7). Into a line it went through the
@@ -1096,10 +1136,10 @@ export function PlanScreen({
     const i = flatIndex.get(id);
     if (i === undefined || !plan) return;
     setCur(i);
-    for (const g of plan.groups) {
+    for (const g of sections.flatMap((s) => s.groups)) {
       const sub = g.subgroups.find((s) => s.rows.some((r) => r.incomingId === id));
       if (!sub) continue;
-      const band = g.bandKey;
+      const band = g.foldKey;
       const key = subgroupKey(band, sub.kind);
       setCollapsed((prev) =>
         prev.has(band) ? new Set([...prev].filter((k) => k !== band)) : prev,
@@ -1423,6 +1463,9 @@ export function PlanScreen({
       ) : (
         <PlanView
           plan={plan}
+          sections={sections}
+          groupBy={groupBy}
+          onGroupBy={setGroupBy}
           flatItems={flatItems}
           flatIndex={flatIndex}
           cur={cur}
@@ -1728,6 +1771,10 @@ function displayFor(
 
 function PlanView(props: {
   plan: RunPlanResult;
+  /** The worklist as grouped (#492): one unheaded section by colour, or one per place by location. */
+  sections: PlanSection[];
+  groupBy: PlanGroupBy;
+  onGroupBy: (next: PlanGroupBy) => void;
   flatItems: PlanItem[];
   flatIndex: Map<string, number>;
   cur: number;
@@ -1797,6 +1844,9 @@ function PlanView(props: {
 }) {
   const {
     plan,
+    sections,
+    groupBy,
+    onGroupBy,
     flatItems,
     flatIndex,
     cur,
@@ -1907,19 +1957,28 @@ function PlanView(props: {
      Per-band check-off counts. A folded band is otherwise opaque: its rows are gone from the tree, so
      without a count on the header she cannot tell a finished band from one she has not started. Same
      O(total) walk the `doneCount` line above already does, and it recomputes on the same renders. */
+  // Keyed by each band group's fold key: by location, Red under the front half is not Red under bulk (#492).
+  const viewGroups: ViewBandGroup[] = sections.flatMap((s) => s.groups);
   const doneByBand = new Map<string, number>();
-  for (const g of plan.groups) {
+  let curBandKey: string | null = null;
+  const curId = flatItems[cur]?.incomingId;
+  for (const g of viewGroups) {
     let n = 0;
     for (const sub of g.subgroups) {
-      for (const it of sub.rows) if (done.has(it.incomingId)) n += 1;
+      for (const it of sub.rows) {
+        if (done.has(it.incomingId)) n += 1;
+        if (it.incomingId === curId) curBandKey = g.foldKey;
+      }
     }
-    doneByBand.set(g.bandKey, n);
+    doneByBand.set(g.foldKey, n);
   }
+  const doneBySection = sections.map((s) =>
+    s.groups.reduce((n, g) => n + (doneByBand.get(g.foldKey) ?? 0), 0),
+  );
   // "Settled" = nothing left to do here: every row checked off, or the band is a reserved zero.
-  const settled = plan.groups
-    .filter((g) => g.count === 0 || (doneByBand.get(g.bandKey) ?? 0) >= g.count)
-    .map((g) => g.bandKey);
-  const curBandKey = flatItems[cur]?.bandKey ?? null;
+  const settled = viewGroups
+    .filter((g) => g.count === 0 || (doneByBand.get(g.foldKey) ?? 0) >= g.count)
+    .map((g) => g.foldKey);
 
   /**
    * Her three states for the cards in THIS sitting, in her own words (UIL-088): a card is in the haul
@@ -2051,6 +2110,26 @@ function PlanView(props: {
               the document body is the scroll container on this screen (see UIL-019), and a second
               sticky element competing with the band headers would make that worse, not better. */}
           <div className="worktools">
+            {/* Issue #492: work one place at a time. Sticky: she sets it once for how she shelves. */}
+            <span className="hk">GROUP BY</span>
+            <span className="segbar groupby" role="group" aria-label="Group by">
+              {(
+                [
+                  ["colour", "Colour"],
+                  ["location", "Location"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={"seg" + (groupBy === key ? " on" : "")}
+                  aria-pressed={groupBy === key}
+                  onClick={() => onGroupBy(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
             <span className="hk">BANDS</span>
             <button
               type="button"
@@ -2064,7 +2143,7 @@ function PlanView(props: {
             <button
               type="button"
               className="btn"
-              onClick={() => setCollapsed(new Set(plan.groups.map((g) => g.bandKey)))}
+              onClick={() => setCollapsed(new Set(viewGroups.map((g) => g.foldKey)))}
             >
               Collapse all
             </button>
@@ -2087,43 +2166,56 @@ function PlanView(props: {
               </span>
             ) : null}
           </div>
-          {plan.groups.map((g) => (
-            <BandSection
-              key={g.bandKey}
-              group={g}
-              collapsed={collapsed.has(g.bandKey)}
-              onToggleCollapse={() => toggleCollapse(g.bandKey)}
-              doneCount={doneByBand.get(g.bandKey) ?? 0}
-              holdsCurrent={curBandKey === g.bandKey}
-              cur={cur}
-              flatIndex={flatIndex}
-              done={done}
-              onSelect={selectFromList}
-              // UIL-053 / UIL-117: a card that joins a collection, or goes into a line, is shelved from the
-              // spotlight, where she can see which; its row box brings it there instead of shelving it unseen.
-              onShelve={(it) =>
-                it.lineProposal && !overrides[it.incomingId]
-                  ? onOpenLine(it) // ticked only when she confirms in the popup (the UX Dev's guard)
-                  : (it.collectionPick || it.boxesFull) && !overrides[it.incomingId]
-                    ? // Decided in the spotlight: take her there AND say why this Done did not shelve it (#504: it
-                      // used to just move the cursor, which read as a dead button).
-                      (selectFromList(flatIndex.get(it.incomingId) ?? cur),
-                      onSay(
-                        it.boxesFull
-                          ? "Every bulk box is full, so this card can't be shelved yet. Raise a box's limit or add a box in Settings, or move it somewhere else."
-                          : "Pick which collection this card belongs to (or shelve it without one) first.",
-                      ))
-                    : void shelveCard(it)
-              }
-              onOpenLine={onOpenLine}
-              shelving={shelving}
-              overrides={overrides}
-              overrideNames={overrideNames}
-              arrived={arrived}
-              collectionChoice={collectionChoice}
-              collapsedSubgroups={collapsedSubgroups}
-              onToggleSubgroupCollapse={toggleSubgroupCollapse}
-            />
+          {sections.map((section, si) => (
+            <div key={section.location ?? "all"} className="placegroup">
+              {section.location ? (
+                <div className="placehead u">
+                  <span className="nm">{LOCATION_LABEL[section.location]}</span>
+                  <span className="ct">
+                    {doneBySection[si]} / {section.count} CARDS
+                  </span>
+                </div>
+              ) : null}
+              {section.groups.map((g) => (
+                <BandSection
+                  key={g.foldKey}
+                  group={g}
+                  foldKey={g.foldKey}
+                  collapsed={collapsed.has(g.foldKey)}
+                  onToggleCollapse={() => toggleCollapse(g.foldKey)}
+                  doneCount={doneByBand.get(g.foldKey) ?? 0}
+                  holdsCurrent={curBandKey === g.foldKey}
+                  cur={cur}
+                  flatIndex={flatIndex}
+                  done={done}
+                  onSelect={selectFromList}
+                  // UIL-053 / UIL-117: a card that joins a collection, or goes into a line, is shelved from the
+                  // spotlight, where she can see which; its row box brings it there instead of shelving it unseen.
+                  onShelve={(it) =>
+                    it.lineProposal && !overrides[it.incomingId]
+                      ? onOpenLine(it) // ticked only when she confirms in the popup (the UX Dev's guard)
+                      : (it.collectionPick || it.boxesFull) && !overrides[it.incomingId]
+                        ? // Decided in the spotlight: take her there AND say why this Done did not shelve it (#504: it
+                          // used to just move the cursor, which read as a dead button).
+                          (selectFromList(flatIndex.get(it.incomingId) ?? cur),
+                          onSay(
+                            it.boxesFull
+                              ? "Every bulk box is full, so this card can't be shelved yet. Raise a box's limit or add a box in Settings, or move it somewhere else."
+                              : "Pick which collection this card belongs to (or shelve it without one) first.",
+                          ))
+                        : void shelveCard(it)
+                  }
+                  onOpenLine={onOpenLine}
+                  shelving={shelving}
+                  overrides={overrides}
+                  overrideNames={overrideNames}
+                  arrived={arrived}
+                  collectionChoice={collectionChoice}
+                  collapsedSubgroups={collapsedSubgroups}
+                  onToggleSubgroupCollapse={toggleSubgroupCollapse}
+                />
+              ))}
+            </div>
           ))}
         </div>
 
@@ -2194,7 +2286,10 @@ function PlanView(props: {
         </aside>
       </div>
 
-      <div className="foot">BAND → BASIC / NON-BASIC → A–Z · WORK TOP TO BOTTOM</div>
+      <div className="foot">
+        {groupBy === "location" ? "LOCATION → " : ""}BAND → BASIC / NON-BASIC → A–Z · WORK TOP TO
+        BOTTOM
+      </div>
       {/* UIL-088: the three states she named, for this sitting. A card is IN HAUL until placed. */}
       <div className="foot u">{haulCounts}</div>
     </>
@@ -2216,6 +2311,11 @@ function PlanView(props: {
  */
 export function BandSection(props: {
   group: PlanBandGroup;
+  /**
+   * The key this band's fold state (and its sub-groups') is stored under: the band key, or by location
+   * `${location}|${bandKey}` (#492). Optional for the render tests; defaults to the band key.
+   */
+  foldKey?: string;
   collapsed: boolean;
   onToggleCollapse: () => void;
   /** Rows checked off inside this band — the only progress signal left once it is folded. */
@@ -2269,6 +2369,7 @@ export function BandSection(props: {
     collapsedSubgroups,
     onToggleSubgroupCollapse,
   } = props;
+  const foldKey = props.foldKey ?? group.bandKey;
   const meta = bandMeta(group.bandKey);
   return (
     <div className="bandgroup">
@@ -2303,7 +2404,7 @@ export function BandSection(props: {
         </div>
       ) : (
         group.subgroups.map((sub) => {
-          const subFolded = collapsedSubgroups.has(subgroupKey(group.bandKey, sub.kind));
+          const subFolded = collapsedSubgroups.has(subgroupKey(foldKey, sub.kind));
           // Per-sub-group check-off count. Folded, the header is otherwise opaque — same idea as
           // UIL-018's per-band count. The `.subhead` walk is O(rows in the sub-group), and this
           // BandSection is only rendered when the outer band is expanded, so the cost lands only
@@ -2317,7 +2418,7 @@ export function BandSection(props: {
                 type="button"
                 className={"subhead u" + (subFolded ? " folded" : "")}
                 aria-expanded={!subFolded}
-                onClick={() => onToggleSubgroupCollapse(group.bandKey, sub.kind)}
+                onClick={() => onToggleSubgroupCollapse(foldKey, sub.kind)}
                 title={subFolded ? `Show ${sub.label}` : `Hide ${sub.label}`}
               >
                 <span className="fold u" aria-hidden>

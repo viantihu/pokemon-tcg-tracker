@@ -4878,3 +4878,41 @@ html.tour-open .app {
     padding-left: 12px;
   }
 }
+
+/* ---- Haul Plan grouped by location (issue #492) --------------------------------
+   The "Group by" toggle sits in the worklist tools; by location, each place (front
+   half, back half, bulk, specialty) gets a plain heading above its bands. The heading
+   is not sticky: the band heads already stick under the haul bar, and a second sticky
+   layer would cover them. */
+.worktools .segbar.groupby {
+  margin-left: 0;
+  border-width: 2px;
+}
+.worktools .segbar.groupby .seg {
+  padding: 5px 9px;
+  font-size: 10px;
+}
+.worktools .segbar.groupby .seg + .seg {
+  border-left-width: 2px;
+}
+.placehead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px 6px;
+  border-top: 3px solid var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+.placegroup:first-child .placehead {
+  border-top: 0;
+}
+.placehead .nm {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+.placehead .ct {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
