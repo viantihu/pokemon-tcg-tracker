@@ -69,6 +69,9 @@ Steps for Karvi, in the Supabase dashboard (no step can be scripted: the deploy 
       pooler, e.g. `aws-0-us-east-1.pooler.supabase.com`). Never send a key or the
       password; those go only into the settings in A3 and A4.
 
+**Done 2026-12-22:** the new project is `ajzyhlswwowsdkgzrbre` (`tcg-tracker-prod-us-east-1`, free plan, us-east-1).
+`bqqerxpdxywnpvndhxbs` is the retired one; it still has its old name and is paused.
+
 Then, before anything else in Part A:
 
 - [ ] Tech Lead: one docs PR replacing `bqqerxpdxywnpvndhxbs` with the new ref everywhere
@@ -87,7 +90,8 @@ Then, before anything else in Part A:
 None of these can be made by an engineer, and A5 must not start until the first three
 are answered. The fourth gates only a change of the repository's visibility (A9).
 
-- [ ] **Hosting tier and backups.** On 2026-09-09 the cutover was deferred partly
+- [x] **Hosting tier and backups. DECIDED 2026-12-22: free plan**, so Production has no automated backups and pauses
+      when idle; A8 does not apply until that changes. Background: On 2026-09-09 the cutover was deferred partly
       because Supabase PITR is a paid add-on and free-tier projects pause after seven
       idle days. Either the Production project is on a tier with automated backups
       (and PITR if wanted), or she has accepted the exposure in writing. This gates A8.
@@ -144,7 +148,7 @@ which is how `/login` 500'd on Testing on 2026-09-09):
 
 | Name | Value | Read by |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://bqqerxpdxywnpvndhxbs.supabase.co` | `lib/env.ts` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://ajzyhlswwowsdkgzrbre.supabase.co` | `lib/env.ts` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the Production project's publishable / anon key | `lib/supabase/server.ts` |
 | `SUPABASE_SERVICE_ROLE_KEY` | the Production project's secret / service-role key | `lib/supabase/admin.ts`, `app/api/catalog/sync/route.ts` (bearer for the mirror) |
 | `ALLOWED_OWNER_EMAIL` | her sign-in email | `lib/auth/allowlist.ts` |
@@ -165,9 +169,9 @@ Measured 2026-09-18 via the GitHub API:
 | Kind | Name | Present |
 |---|---|---|
 | var | `APP_URL` = `https://pokemon-tcg-tracker-sooty.vercel.app` | yes |
-| var | `SUPABASE_PROJECT_REF` = `bqqerxpdxywnpvndhxbs` | yes |
-| var | `SUPABASE_DB_POOLER_HOST` = `aws-0-us-west-2.pooler.supabase.com` | yes |
-| secret | `SUPABASE_DB_PASSWORD` | yes |
+| var | `SUPABASE_PROJECT_REF` = `ajzyhlswwowsdkgzrbre` | set to the retired project; Karvi updates it |
+| var | `SUPABASE_DB_POOLER_HOST` = the new project's session pooler host | set to the retired project; Karvi updates it |
+| secret | `SUPABASE_DB_PASSWORD` | set for the retired project; Karvi updates it |
 | secret | `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | **no**: add both before A5 |
 
 `migrate` on `main` needs only the first four and connects straight to Postgres over the
@@ -234,9 +238,9 @@ to the `main` rail to get past it; find out what is in Production first.
 - [ ] **Sign-in links on the Production project** (UIL-097). The two projects, by name, so they
       are never confused: **Testing = `cpmwdcmokbgcpmkvbtsw`** (app
       `https://pokemon-tcg-tracker-git-develop-viantihus-projects.vercel.app`), **Production =
-      `bqqerxpdxywnpvndhxbs`** (app `https://pokemon-tcg-tracker-sooty.vercel.app`). None of this
+      `ajzyhlswwowsdkgzrbre`** (app `https://pokemon-tcg-tracker-sooty.vercel.app`). None of this
       can be scripted (the deploy PAT gets 401 from the Management API); all of it is the Supabase
-      dashboard for **Production (`bqqerxpdxywnpvndhxbs`)**, done BEFORE her first sign-in (A7):
+      dashboard for **Production (`ajzyhlswwowsdkgzrbre`)**, done BEFORE her first sign-in (A7):
   - [ ] Authentication → URL Configuration → **Site URL** =
         `https://pokemon-tcg-tracker-sooty.vercel.app` (no trailing slash; the custom domain instead
         if one is added first).
@@ -254,7 +258,8 @@ to the `main` rail to get past it; find out what is in Production first.
       Repo side, for whoever edits it: `supabase/templates/magic_link.html` is loaded by
       `supabase db push` itself (via `supabase/config.toml`), so moving or renaming it breaks the
       Production migration, not just the email. CI's migration-order job checks it.
-- [ ] **Custom SMTP configured on Production — REQUIRED before cutover** (UIL-097). The built-in
+- [ ] **Custom SMTP on Production: DEFERRED by Karvi 2026-12-22** while she is the only user (the default link needs
+      none). Still REQUIRED before C1 opens sign-up (UIL-097). The built-in
       sender allows 2 emails per hour and locks template edits, so Production's `token_hash`
       template cannot be set without it (Karvi hit the lock on Testing on 2026-09-23). Configure
       it under Authentication → Emails → SMTP Settings, then raise the send limit under
@@ -477,8 +482,8 @@ Testing, which then holds more than one owner. Without them the script refuses (
 guesses whose collection to copy) and lists the owners it found.
 
 Everything lands inside **one transaction** on Production: it all commits or none of it
-does. After commit the script re-counts every table and fails loudly if any count
-disagrees with what it read from Testing.
+does. Before the commit the script compares every row with Testing's and rolls back on any
+difference; after it, it re-counts every table and fails loudly if any count disagrees.
 
 ## B6. Verify in the app, not just the database
 
@@ -592,16 +597,13 @@ must not be repaired while Testing holds the real collection.
 
 `tests/repo/promote-collection.test.ts` drives the promotion against two real Postgres
 databases (PGlite/WASM, the project's standing pattern since Docker is unavailable),
-both built from a migration list **frozen at `0001`–`0007`** by the test's own design.
+both built from **every** migration on disk.
 It asserts the `owner_id` remap, RLS visibility under the production login, the
 circular `copy` ↔ `line_slot` reconstruction, array/jsonb/date fidelity, catalog upsert
 over a partial mirror, and every preflight refusal. The remap and the two-pass insert
 were both confirmed by mutation: disabling either turns the suite red.
 
-What that frozen list does **not** cover is any column added from `0008` onward
-(`0009` set metadata, `0012` `collection.updated_at`, `0013` decision markers). Two
-ways to close that before the day, either is enough: extend the test's `MIGRATIONS`
-list to the full set on `main` (a small dev task; the app's own PGlite harness in
-`tests/support/pglite-rpc.ts` already carries the full list after UIL-029), or treat
-the `--dry-run` against real Production as the check, since its column comparison
-runs against the live schema rather than a fixture.
+Counts alone do not prove a clean copy: `0012`'s triggers restamp `collection.updated_at` as copies and wishlist
+placeholders land, which loses her most-recently-modified order with every count still right (found 2026-12-22). The
+script now restores those dates, and before it commits it compares every row it wrote with Testing, column for column
+(`owner_id` aside). Any difference rolls the whole promotion back and names the table.

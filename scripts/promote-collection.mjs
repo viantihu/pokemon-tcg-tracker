@@ -276,6 +276,18 @@ async function insertRows(client, table, columns, rows, { conflict, upsert } = {
   return inserted;
 }
 
+/**
+ * One hash per row, over every column but owner_id (the one value the promotion changes). Rendered in UTC so the same row hashes the same on both servers. `ownerless` adds the mirror's rows (SHARED_TABLES).
+ */
+async function rowHashes(client, table, owner, ownerless = false) {
+  const { rows } = await client.query(
+    `select md5((to_jsonb(t) - 'owner_id')::text) as h from public."${table}" t
+      where owner_id = $1${ownerless ? " or owner_id is null" : ""}`,
+    [owner],
+  );
+  return rows.map((r) => r.h);
+}
+
 /** Patches the held-back circular FK once both sides exist. */
 async function patchDeferred(client, copyRows) {
   const pending = copyRows.filter(
@@ -439,30 +451,46 @@ export async function promoteCollection({
   log("  production owner tables are empty");
 
   // --- Read everything from Testing. -----------------------------------------
+  // One read-only snapshot: a card she moves on Testing mid-read cannot leave the tables disagreeing with each other.
   log("\nReading from Testing");
   const payload = new Map();
+  const sourceHashes = new Map();
+  await source.query("begin transaction isolation level repeatable read read only");
+  try {
+    await source.query("set local timezone to 'UTC'");
+    for (const { table, ownedRows } of SHARED_TABLES) {
+      sourceHashes.set(table, await rowHashes(source, table, resolvedSource, ownedRows));
+    }
+    for (const table of OWNER_TABLES) {
+      sourceHashes.set(table, await rowHashes(source, table, resolvedSource));
+    }
 
-  for (const { table, ownedRows } of SHARED_TABLES) {
-    const { rows } = ownedRows
-      ? await source.query(
-          `select * from public."${table}" where owner_id is null or owner_id = $1`,
-          [resolvedSource],
-        )
-      : await source.query(`select * from public."${table}"`);
-    // Her own rows (stand-ins) take the Production owner, exactly as the owner tables below do.
-    if (ownedRows) for (const row of rows) if (row.owner_id !== null) row.owner_id = resolvedTarget;
-    payload.set(table, rows);
-    log(`  ${table.padEnd(20)} ${String(rows.length).padStart(6)} rows`);
-  }
+    for (const { table, ownedRows } of SHARED_TABLES) {
+      const { rows } = ownedRows
+        ? await source.query(
+            `select * from public."${table}" where owner_id is null or owner_id = $1`,
+            [resolvedSource],
+          )
+        : await source.query(`select * from public."${table}"`);
+      // Her own rows (stand-ins) take the Production owner, exactly as the owner tables below do.
+      if (ownedRows)
+        for (const row of rows) if (row.owner_id !== null) row.owner_id = resolvedTarget;
+      payload.set(table, rows);
+      log(`  ${table.padEnd(20)} ${String(rows.length).padStart(6)} rows`);
+    }
 
-  for (const table of OWNER_TABLES) {
-    const { rows } = await source.query(`select * from public."${table}" where owner_id = $1`, [
-      resolvedSource,
-    ]);
-    // The remap that makes the collection visible under the production login.
-    for (const row of rows) row.owner_id = resolvedTarget;
-    payload.set(table, rows);
-    log(`  ${table.padEnd(20)} ${String(rows.length).padStart(6)} rows`);
+    for (const table of OWNER_TABLES) {
+      const { rows } = await source.query(`select * from public."${table}" where owner_id = $1`, [
+        resolvedSource,
+      ]);
+      // The remap that makes the collection visible under the production login.
+      for (const row of rows) row.owner_id = resolvedTarget;
+      payload.set(table, rows);
+      log(`  ${table.padEnd(20)} ${String(rows.length).padStart(6)} rows`);
+    }
+  } finally {
+    // Read-only, so there is nothing to keep either way.
+    await source.query("rollback");
   }
 
   for (const [table, reason] of Object.entries(EXCLUDED)) {
@@ -518,6 +546,39 @@ export async function promoteCollection({
         await target.query(`select set_config('app.overrides', '[]', true)`);
       }
     }
+
+    // 0012's triggers set collection.updated_at = now() when a copy or a wishlist placeholder lands in one of a
+    // collection's binders, and collection cannot land after them (line_slot has a foreign key to it, 0013). So give
+    // each collection its own date back; collection_touch only fires when its card or binder list changes.
+    const collections = payload.get("collection");
+    if (collections.length > 0) {
+      const restored = await target.query(
+        `update public.collection as t set updated_at = patch.at
+           from unnest($1::uuid[], $2::timestamptz[]) as patch(id, at)
+          where t.id = patch.id`,
+        [collections.map((r) => r.id), collections.map((r) => r.updated_at)],
+      );
+      log(
+        `  ${"collection.updated_at".padEnd(20)} ${String(affected(restored)).padStart(6)} restored`,
+      );
+    }
+
+    // Counts cannot see a trigger that rewrites a row on its way in, so compare contents, and do it before the commit:
+    // any difference rolls the whole promotion back.
+    await target.query("set local timezone to 'UTC'");
+    const altered = [];
+    for (const [table, hashes] of sourceHashes) {
+      const shared = SHARED_TABLES.find((t) => t.table === table);
+      const landed = new Set(await rowHashes(target, table, resolvedTarget, shared?.ownedRows));
+      const n = hashes.filter((h) => !landed.has(h)).length;
+      if (n > 0) altered.push(`    ${table}: ${n} of ${hashes.length}`);
+    }
+    if (altered.length > 0) {
+      fail(
+        `rows arrived in Production different from Testing, so nothing was committed:\n${altered.join("\n")}`,
+      );
+    }
+    log("  every row matches Testing, column for column (owner_id aside)");
 
     await target.query("commit");
   } catch (error) {

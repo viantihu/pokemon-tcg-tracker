@@ -285,6 +285,35 @@ describe("promote-collection: Testing -> Production", () => {
     }
   });
 
+  it("keeps each collection's own last-modified date: 0012's triggers must not restamp it", async () => {
+    // Both routes into a collection's binder: a shelved target card, and a wishlist placeholder held for it.
+    await source.query(`update wishlist_item set will_live_in_specialty = true where id = $1`, [
+      IDS.wishlist,
+    ]);
+    // And a slot that names the collection (0013's foreign key), which fixes the order the tables can land in.
+    await source.query(`update line_slot set resolved_decision_collection_id = $1 where id = $2`, [
+      IDS.collection,
+      IDS.slotPlaceholder,
+    ]);
+    await source.query(`update collection set updated_at = '2026-09-01T12:34:56.789Z'`);
+    await promoteCollection({ source, target, ownerEmail: PROD_EMAIL });
+    const row = await one<{ updated_at: Date }>(target, `select updated_at from collection`);
+    expect(new Date(row.updated_at).toISOString()).toBe("2026-09-01T12:34:56.789Z");
+  });
+
+  it("rolls everything back when Production changes a row on its way in, though the counts agree", async () => {
+    await target.exec(`
+      create function rewrite_name() returns trigger language plpgsql as $t$
+        begin new.name := 'rewritten'; return new; end $t$;
+      create trigger rewrite_name before insert on binder for each row execute function rewrite_name();
+    `);
+    await expect(promoteCollection({ source, target, ownerEmail: PROD_EMAIL })).rejects.toThrow(
+      /nothing was committed:\s+binder: 1 of 1/,
+    );
+    expect(await count(target, "copy")).toBe(0);
+    expect(await count(target, "binder")).toBe(0);
+  });
+
   it("carries the removal memory, so Production's first import does not re-create removed cards", async () => {
     await promoteCollection({ source, target, ownerEmail: PROD_EMAIL });
     const row = await one<{ catalog_card_id: string; dex_variant_raw: string; count: number }>(

@@ -108,7 +108,7 @@ jobs:
       # is dual-stack, hence vars.SUPABASE_DB_POOLER_HOST. It is region-pinned per project
       # and is NOT derivable from the project ref, so it is stored per environment:
       #   testing    cpmwdcmokbgcpmkvbtsw -> aws-0-us-east-1.pooler.supabase.com
-      #   production bqqerxpdxywnpvndhxbs -> aws-0-us-west-2.pooler.supabase.com
+      #   production ajzyhlswwowsdkgzrbre -> us-east-1; host from its Connect panel
       # To find it for a new project, read it off the dashboard (Connect -> Session pooler),
       # or probe: the wrong host answers `tenant/user postgres.<ref> not found`, the right
       # one gets as far as real Postgres authentication.
