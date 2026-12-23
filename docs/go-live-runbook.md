@@ -445,12 +445,13 @@ the day:
 - The direct host `db.<ref>.supabase.co` publishes **IPv6 (AAAA) records only**. From a
   network without IPv6 (this was measured on GitHub's runners) it does not resolve. If
   the machine running the script cannot reach it, use the **session-mode pooler** URI
-  instead: `postgres.<ref>@aws-0-<region>.pooler.supabase.com:5432`. Session mode holds
+  instead: `postgres.<ref>@aws-<n>-<region>.pooler.supabase.com:5432`. Session mode holds
   a multi-statement transaction correctly; the **transaction-mode pooler on 6543 does
   not** and is the one the header is warning about.
 - Regions: Testing `cpmwdcmokbgcpmkvbtsw` is `us-east-1`. Production is `us-east-1` too once
   A0 is done (the retired `bqqerxpdxywnpvndhxbs` was `us-west-2`); its pooler host is
-  `aws-0-us-east-1…`, from the new project's Connect panel.
+  `aws-2-us-east-1.pooler.supabase.com` (Testing's is `aws-0-us-east-1…`), from each project's
+  Connect panel.
 
 Both passwords are the projects' database passwords (Karvi holds them; the Production
 one is also the GitHub `production` secret). They are never pasted into a chat or a PR.

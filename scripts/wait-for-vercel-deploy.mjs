@@ -1,25 +1,31 @@
 /**
  * Wait until Vercel has published THIS commit, so deploy.yml's smoke checks the new build, not the last one.
  *
- * Vercel's Git integration builds the app in parallel with this workflow and reports each build as a GitHub
- * deployment created by `vercel[bot]` for the commit's SHA ("Preview" for develop). Until that deployment is
- * `success`, the environment's URL may still serve the previous build, and a check that passes against it
- * proves nothing about this one. That gap let a green smoke stand beside a broken build before.
+ * Vercel's Git integration builds the app in parallel with this workflow and reports each build as a commit
+ * status named "Vercel" on the commit's SHA, for Production (main) and Preview (develop) alike. Until that
+ * status is `success`, the environment's URL may still serve the previous build, and a check that passes
+ * against it proves nothing about this one. That gap let a green smoke stand beside a broken build before.
+ *
+ * This used to read GitHub deployments created by `vercel[bot]`. Vercel makes one for a Preview build but made
+ * none for the first Production release (63d5c06), so smoke timed out there beside a live, healthy build.
  *
  *   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo SHA=<commit> [TIMEOUT_S=900] node scripts/wait-for-vercel-deploy.mjs
  */
 
 const POLL_MS = 20_000;
 
+/** The commit status Vercel's Git integration writes. */
+const VERCEL_CONTEXT = "Vercel";
+
 /**
- * The state of Vercel's build for a commit, from its deployments' latest statuses: `ready` when any succeeded,
- * `failed` when every one of them ended in failure or error, `pending` otherwise (none yet, or still building).
+ * The state of Vercel's build for a commit, from the commit's latest statuses (one per context): `ready` once
+ * Vercel's own status is `success`, `failed` when it is `failure` or `error`, `pending` otherwise (not
+ * reported yet, or still building). Any other context is ignored, whatever it says.
  */
-export function vercelState(latestStates) {
-  if (latestStates.includes("success")) return "ready";
-  if (latestStates.length > 0 && latestStates.every((s) => s === "failure" || s === "error")) {
-    return "failed";
-  }
+export function vercelState(statuses) {
+  const state = statuses.find((s) => s.context === VERCEL_CONTEXT)?.state;
+  if (state === "success") return "ready";
+  if (state === "failure" || state === "error") return "failed";
   return "pending";
 }
 
@@ -35,14 +41,9 @@ async function gh(path) {
   return res.json();
 }
 
-async function latestStates(repo, sha) {
-  const deployments = await gh(`/repos/${repo}/deployments?sha=${sha}&per_page=30`);
-  const states = [];
-  for (const d of deployments.filter((d) => d.creator?.login === "vercel[bot]")) {
-    const [latest] = await gh(`/repos/${repo}/deployments/${d.id}/statuses?per_page=1`);
-    states.push(latest?.state ?? "pending");
-  }
-  return states;
+/** GitHub's combined status: the latest status of each context on the commit. */
+async function latestStatuses(repo, sha) {
+  return (await gh(`/repos/${repo}/commits/${sha}/status?per_page=100`)).statuses;
 }
 
 async function main() {
@@ -53,11 +54,8 @@ async function main() {
   }
   const deadline = Date.now() + Number(process.env.TIMEOUT_S ?? 900) * 1000;
   for (;;) {
-    const states = await latestStates(repo, sha);
-    const state = vercelState(states);
-    console.log(
-      `Vercel build for ${sha.slice(0, 7)}: ${state} (${states.join(", ") || "not reported yet"})`,
-    );
+    const state = vercelState(await latestStatuses(repo, sha));
+    console.log(`Vercel build for ${sha.slice(0, 7)}: ${state}`);
     if (state === "ready") return;
     if (state === "failed")
       throw new Error(`Vercel's build for ${sha.slice(0, 7)} failed, so nothing new is serving`);
