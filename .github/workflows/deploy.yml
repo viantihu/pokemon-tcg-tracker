@@ -485,10 +485,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'production' || 'testing' }}
     timeout-minutes: 25
-    # Read Vercel's deployment records for this commit; nothing here writes.
+    # Read Vercel's status on this commit; nothing here writes.
     permissions:
       contents: read
-      deployments: read
+      statuses: read
     steps:
       # Every check polls the deployed URL from OUTSIDE the app. They run after
       # `migrate` (migrate-before-deploy) and only once Vercel has reported THIS

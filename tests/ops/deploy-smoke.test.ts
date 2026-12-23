@@ -90,14 +90,23 @@ describe("the action check reads the answer strictly", () => {
 });
 
 describe("the smoke waits for THIS commit's build", () => {
-  it("ready on any success; failed only when every build failed; pending otherwise", () => {
-    expect(vercelState(["success"])).toBe("ready");
-    expect(vercelState(["failure", "success"])).toBe("ready");
-    expect(vercelState(["failure"])).toBe("failed");
-    expect(vercelState(["error", "failure"])).toBe("failed");
+  const vercel = (state: string) => [{ context: "Vercel", state }];
+
+  it("follows Vercel's own commit status", () => {
+    expect(vercelState(vercel("success"))).toBe("ready");
+    expect(vercelState(vercel("failure"))).toBe("failed");
+    expect(vercelState(vercel("error"))).toBe("failed");
+    expect(vercelState(vercel("pending"))).toBe("pending");
     expect(vercelState([])).toBe("pending");
-    expect(vercelState(["in_progress"])).toBe("pending");
-    expect(vercelState(["failure", "queued"])).toBe("pending");
+  });
+
+  it("never takes another tool's status for Vercel's", () => {
+    const other = { context: "ci/other", state: "success" };
+    expect(vercelState([other])).toBe("pending");
+    expect(vercelState([other, ...vercel("failure")])).toBe("failed");
+    expect(vercelState([{ context: "ci/other", state: "failure" }, ...vercel("success")])).toBe(
+      "ready",
+    );
   });
 });
 
@@ -112,8 +121,8 @@ describe("deploy.yml runs both, in order, in the smoke job", () => {
     expect(at("name: Read-path check")).toBeLessThan(at("node scripts/deploy-smoke-sign-in.mjs"));
   });
 
-  it("can read deployment records and nothing more", () => {
-    expect(smoke).toMatch(/permissions:\n\s+contents: read\n\s+deployments: read\n/);
+  it("can read commit statuses and nothing more", () => {
+    expect(smoke).toMatch(/permissions:\n\s+contents: read\n\s+statuses: read\n/);
   });
 });
 
